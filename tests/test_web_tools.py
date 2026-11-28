@@ -56,6 +56,7 @@ class WebToolsTest(unittest.IsolatedAsyncioTestCase):
     @classmethod
     def tearDownClass(cls):
         cls.srv.shutdown()
+        cls.srv.server_close()
 
     def test_registration(self):
         names = [t.name for t in web_tools(WebToolsConfig())]

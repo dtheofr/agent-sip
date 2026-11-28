@@ -31,8 +31,8 @@ config.toml:
 run: install config.toml  ## Start the SIP server (waits for a handset pickup)
 	$(BIN)/agent-sip --config config.toml
 
-test:  ## Run unit tests (no install needed)
-	PYTHONPATH=src $(PY) -m unittest discover -s tests -v
+test:  ## Run unit tests (no install needed); fails on any ResourceWarning
+	PYTHONPATH=src $(PY) tests/run.py discover -s tests -v
 
 lint:  ## Run ruff (no install needed if ruff is on PATH)
 	$(RUFF) check src tests

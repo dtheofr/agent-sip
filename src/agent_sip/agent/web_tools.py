@@ -97,6 +97,7 @@ def _fetch(url: str, cfg: WebToolsConfig, check=check_public_url) -> str:
         try:
             resp = opener.open(req, timeout=cfg.timeout)
         except urllib.error.HTTPError as e:
+            e.close()  # the error wraps the open response; close it before moving on
             if e.code in (301, 302, 303, 307, 308) and e.headers.get("Location"):
                 url = urllib.parse.urljoin(url, e.headers["Location"])
                 continue

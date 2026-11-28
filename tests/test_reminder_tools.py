@@ -405,6 +405,7 @@ class LLMToolCallTest(unittest.IsolatedAsyncioTestCase):
 
             srv = HTTPServer(("127.0.0.1", 0), FakeLLM)
             threading.Thread(target=srv.serve_forever, daemon=True).start()
+            self.addCleanup(srv.server_close)
             self.addCleanup(srv.shutdown)
             self.addCleanup(conn.close)
             agent = OpenAIChatAgent(

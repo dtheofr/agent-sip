@@ -66,6 +66,7 @@ class Tts(unittest.IsolatedAsyncioTestCase):
         )
         pcm = await OpenAISynthesizer(cfg).synthesize("hello")
         srv.shutdown()
+        srv.server_close()
         self.assertEqual(len(pcm), 8000)
         self.assertEqual(seen["path"], "/v1/audio/speech")
         self.assertEqual(seen["auth"], "Bearer k")
