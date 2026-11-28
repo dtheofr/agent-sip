@@ -33,6 +33,7 @@ test:  ## Run unit tests (no install needed)
 
 lint:  ## Run ruff (no install needed if ruff is on PATH)
 	$(RUFF) check src tests
+	$(RUFF) format --check src tests
 
 fmt:  ## Auto-fix lint findings and format the code
 	$(RUFF) check --fix src tests

@@ -14,5 +14,5 @@ class CallHandler(ABC):
     @abstractmethod
     async def on_call(self, call: Call) -> None: ...
 
-    async def on_call_end(self, call: Call) -> None:
+    async def on_call_end(self, call: Call) -> None:  # noqa: B027 - optional hook, no-op by default
         """Always called after ``on_call`` finished or was cancelled."""
