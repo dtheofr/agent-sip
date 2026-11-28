@@ -58,7 +58,7 @@ class OpenAIChatAgent:
         return data["choices"][0]["message"]
 
     async def respond(self, text: str) -> str:
-        messages = self.messages + [{"role": "user", "content": text}]
+        messages = [*self.messages, {"role": "user", "content": text}]
         for _ in range(self.MAX_TOOL_ROUNDS + 1):
             msg = await asyncio.to_thread(self._request, messages)
             calls = msg.get("tool_calls")
@@ -83,5 +83,5 @@ class OpenAIChatAgent:
             raise RuntimeError("too many tool-call rounds")
         reply = (msg.get("content") or "").strip()
         # only commit the turn once it succeeded, so a failure leaves history consistent
-        self.messages = messages + [{"role": "assistant", "content": reply}]
+        self.messages = [*messages, {"role": "assistant", "content": reply}]
         return reply

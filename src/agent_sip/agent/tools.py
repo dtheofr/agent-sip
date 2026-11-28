@@ -59,7 +59,7 @@ class ToolRegistry:
             result = t.handler(**args)
             if inspect.isawaitable(result):
                 result = await result
-        except Exception as e:  # noqa: BLE001 - reported back to the model
+        except Exception as e:  # reported back to the model
             return f"error: {type(e).__name__}: {e}"
         return result if isinstance(result, str) else json.dumps(result)
 
