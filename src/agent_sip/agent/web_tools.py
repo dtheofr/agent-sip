@@ -2,7 +2,6 @@
 
 import asyncio
 import ipaddress
-import json
 import re
 import socket
 import urllib.error
@@ -11,6 +10,7 @@ import urllib.request
 from html.parser import HTMLParser
 
 from .. import __version__
+from .._http import post_json
 from ..config import WebToolsConfig
 from .tools import Tool
 
@@ -123,16 +123,13 @@ def _search(query: str, cfg: WebToolsConfig) -> str:
         "search_depth": cfg.search_depth,
         "include_answer": True,
     }
-    req = urllib.request.Request(
+    data = post_json(
         cfg.tavily_base_url.rstrip("/") + "/search",
-        json.dumps(payload).encode(),
-        {"Content-Type": "application/json", "Authorization": f"Bearer {cfg.tavily_api_key}"},
+        payload,
+        timeout=cfg.timeout,
+        label="Tavily",
+        api_key=cfg.tavily_api_key,
     )
-    try:
-        with urllib.request.urlopen(req, timeout=cfg.timeout) as resp:
-            data = json.load(resp)
-    except urllib.error.HTTPError as e:
-        raise RuntimeError(f"Tavily HTTP {e.code}: {e.read()[:200]!r}") from e
     lines = []
     if data.get("answer"):
         lines.append(f"Answer: {data['answer']}")

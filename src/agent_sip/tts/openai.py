@@ -3,9 +3,8 @@
 import array
 import asyncio
 import json
-import urllib.error
-import urllib.request
 
+from .._http import post
 from ..audio import decode_audio_bytes
 from ..config import TtsConfig
 
@@ -22,17 +21,14 @@ class OpenAISynthesizer:
             "response_format": self.cfg.response_format,
         }
         payload.update(self.cfg.extra)  # custom params win
-        headers = {"Content-Type": "application/json"}
-        if self.cfg.api_key:
-            headers["Authorization"] = f"Bearer {self.cfg.api_key}"
-        req = urllib.request.Request(
-            self.cfg.base_url.rstrip("/") + "/audio/speech", json.dumps(payload).encode(), headers
+        data = post(
+            self.cfg.base_url.rstrip("/") + "/audio/speech",
+            json.dumps(payload).encode(),
+            "application/json",
+            timeout=self.cfg.timeout,
+            label="TTS",
+            api_key=self.cfg.api_key,
         )
-        try:
-            with urllib.request.urlopen(req, timeout=self.cfg.timeout) as resp:
-                data = resp.read()
-        except urllib.error.HTTPError as e:
-            raise RuntimeError(f"TTS HTTP {e.code}: {e.read()[:200]!r}") from e
         return decode_audio_bytes(data, self.cfg.pcm_sample_rate)
 
     async def synthesize(self, text: str) -> array.array:
