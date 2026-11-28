@@ -7,7 +7,7 @@ so keep them fast or use ``asyncio.to_thread`` inside an async handler.
 
 import inspect
 import json
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
@@ -20,7 +20,7 @@ class Tool:
     name: str
     description: str
     handler: Callable[..., Any]
-    parameters: dict = None  # JSON schema; defaults to no arguments
+    parameters: dict | None = None  # JSON schema; defaults to no arguments
 
     def spec(self) -> dict:
         return {
@@ -34,7 +34,7 @@ class Tool:
 
 
 class ToolRegistry:
-    def __init__(self, tools: list[Tool] = ()) -> None:
+    def __init__(self, tools: Iterable[Tool] = ()) -> None:
         self._tools: dict[str, Tool] = {}
         for t in tools:
             self.add(t)

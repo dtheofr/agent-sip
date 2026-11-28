@@ -21,6 +21,7 @@ import zoneinfo
 from collections.abc import Callable, Sequence
 from datetime import datetime, tzinfo
 from pathlib import Path
+from typing import Any
 
 from ..agent.tools import Tool
 from ..config import PhoneConfig
@@ -120,7 +121,9 @@ def _resolve_tz(tz: str) -> tuple[tzinfo, str]:
     key = _local_iana()
     if key:
         return zoneinfo.ZoneInfo(key), key
-    return datetime.now().astimezone().tzinfo, ""
+    local = datetime.now().astimezone().tzinfo
+    assert local is not None  # astimezone() always returns an aware datetime
+    return local, ""
 
 
 def _parse_local(value: str, zone: tzinfo) -> int:
@@ -251,7 +254,7 @@ def reminder_tools(
         effective_repeat = repeat if repeat is not None else reminder.repeat
         current = int(now())
 
-        fields: dict[str, object] = {}
+        fields: dict[str, Any] = {}
         if message is not None:
             if not message.strip():
                 raise ValueError("message cannot be empty")

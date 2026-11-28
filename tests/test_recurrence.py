@@ -96,11 +96,14 @@ class UntilAndAnchoringTest(unittest.TestCase):
 
     def test_after_on_an_occurrence_skips_forward(self):
         occurrence = ts(2025, 6, 1, 8)
-        self.assertGreater(next_occurrence(occurrence, "daily", UTC), occurrence)
+        nxt = next_occurrence(occurrence, "daily", UTC)
+        assert nxt is not None  # narrows the Optional for the type checker
+        self.assertGreater(nxt, occurrence)
 
     def test_past_after_skips_forward(self):
         after = ts(2025, 6, 1, 8)  # "now" is much later; after is in the past
         result = next_occurrence(after, "daily", UTC)
+        assert result is not None  # narrows the Optional for the type checker
         self.assertGreater(result, after)
         self.assertEqual(result, ts(2025, 6, 2, 8))
 

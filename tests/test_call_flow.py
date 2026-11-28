@@ -69,6 +69,7 @@ class Flow(unittest.IsolatedAsyncioTestCase):
                 ok = m
         self.assertEqual(codes, [180, 200])
         remote = parse_rtp_target(ok.body)
+        assert remote is not None  # narrows the Optional for the type checker
 
         # send some RTP, expect RTP back
         rtp.sendto(struct.pack("!BBHII", 0x80, 0, 1, 0, 1) + g711.encode([0] * 160), remote)
@@ -131,7 +132,7 @@ class FakePhone:
         self.rtp.bind(("127.0.0.1", 0))
         self.rtp.setblocking(False)
         self.rtp_port = self.rtp.getsockname()[1]
-        self.server_addr: tuple[str, int] = ()
+        self.server_addr: tuple[str, int] = ("", 0)  # set by the test before use
         self.rx: asyncio.Queue[SipMessage] = asyncio.Queue()
         self._task = loop.create_task(self._read())
 

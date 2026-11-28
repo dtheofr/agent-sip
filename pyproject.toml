@@ -9,7 +9,7 @@ dependencies = []          # core SIP/RTP is stdlib only
 [project.optional-dependencies]
 stt = ["faster-whisper"]   # planned
 vad = ["onnxruntime", "numpy"]   # Silero VAD (model file is fetched by `make install`)
-dev = ["ruff==0.17.1", "coverage"]  # keep ruff in sync with ci.yml
+dev = ["ruff==0.17.1", "pyright==1.1.414", "coverage"]  # keep in sync with ci.yml
 
 [project.scripts]
 agent-sip = "agent_sip.__main__:main"
@@ -23,6 +23,17 @@ where = ["src"]
 
 [tool.setuptools.dynamic]
 version = { attr = "agent_sip.__version__" }
+
+[tool.pyright]
+typeCheckingMode = "basic"
+pythonVersion = "3.11"
+include = ["src", "tests"]
+extraPaths = ["src"]
+# Tests dereference Optional results (store.get(...).status) on purpose: a None there
+# already fails the test with an AttributeError/TypeError, so the check adds nothing.
+executionEnvironments = [
+  { root = "tests", extraPaths = ["src"], reportOptionalMemberAccess = false, reportOptionalOperand = false },
+]
 
 [tool.ruff]
 line-length = 100

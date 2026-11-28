@@ -35,7 +35,7 @@ class EnergyVAD:
 
 @functools.lru_cache(maxsize=2)
 def _load_silero_session(model_path: str):
-    import onnxruntime as ort
+    import onnxruntime as ort  # pyright: ignore[reportMissingImports]  (optional `vad` extra)
 
     if not Path(model_path).is_file():
         raise RuntimeError(
@@ -58,7 +58,7 @@ class SileroVAD:
     CONTEXT = 32
 
     def __init__(self, threshold: float = 0.5, model_path: str = "") -> None:
-        import numpy as np
+        import numpy as np  # pyright: ignore[reportMissingImports]  (optional `vad` extra)
 
         self._np = np
         self.threshold = threshold

@@ -100,6 +100,7 @@ class ReminderStore:
                 " VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?)",
                 (message, int(due_at), tz, repeat, until, phone, status, first_try, now),
             )
+            assert cursor.lastrowid is not None  # set by a successful INSERT
             row = self._row(cursor.lastrowid)
             assert row is not None  # just inserted
             return row

@@ -28,6 +28,7 @@ import logging
 import time
 from collections.abc import Callable
 from datetime import datetime
+from typing import Any
 from zoneinfo import ZoneInfo
 
 from ..config import RemindersConfig
@@ -49,7 +50,7 @@ class ReminderScheduler:
         self,
         store: ReminderStore,
         cfg: RemindersConfig,
-        server=None,
+        server: Any = None,
         *,
         now: Callable[[], float] = time.time,
     ) -> None:

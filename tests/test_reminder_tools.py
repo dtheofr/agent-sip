@@ -8,6 +8,7 @@ import unittest
 from datetime import UTC, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
+from typing import Any
 from zoneinfo import ZoneInfo
 
 from agent_sip.__main__ import build_app
@@ -37,6 +38,11 @@ class FakeCall:
         self.phone = phone
         self.active = False
         self.metadata = {}
+
+
+def fake_call(**kwargs) -> Any:
+    """A FakeCall typed as Any, so it can stand in for ``sip.Call`` (duck typing)."""
+    return FakeCall(**kwargs)
 
 
 class ReminderToolsTest(unittest.IsolatedAsyncioTestCase):
@@ -303,7 +309,7 @@ class WiringTest(unittest.IsolatedAsyncioTestCase):
             self.assertIsNone(scheduler)
             self.assertFalse(Path(cfg.db.path).exists())
 
-            agent = handler.agent_factory(FakeCall(phone=None))
+            agent: Any = handler.agent_factory(fake_call(phone=None))
             out = await agent.tools.call("create_reminder", "{}")
             self.assertTrue(out.startswith("error: unknown tool"), out)
             self.assertTrue((await agent.tools.call("list_reminders", "{}")).startswith("error"))
@@ -319,7 +325,7 @@ class WiringTest(unittest.IsolatedAsyncioTestCase):
             self.assertIsNotNone(scheduler)
             self.assertTrue(Path(cfg.db.path).exists())
 
-            agent = handler.agent_factory(FakeCall(phone="p"))
+            agent: Any = handler.agent_factory(fake_call(phone="p"))
             out = await agent.tools.call(
                 "create_reminder", json.dumps({"message": "m", "when": _future()})
             )
@@ -345,13 +351,14 @@ class WiringTest(unittest.IsolatedAsyncioTestCase):
 
             handler.agent_factory = recording
             call_a, call_b = (
-                FakeCall(phone="a", cid="aaaaaaaa"),
-                FakeCall(phone="b", cid="bbbbbbbb"),
+                fake_call(phone="a", cid="aaaaaaaa"),
+                fake_call(phone="b", cid="bbbbbbbb"),
             )
             await asyncio.gather(handler.on_call(call_a), handler.on_call(call_b))
             self.assertEqual(seen, [call_a, call_b])
 
-            agent_a, agent_b = original(call_a), original(call_b)
+            agent_a: Any = original(call_a)
+            agent_b: Any = original(call_b)
             self.assertIsNot(agent_a.tools, agent_b.tools)
             when = _future()
             await agent_a.tools.call("create_reminder", json.dumps({"message": "x", "when": when}))

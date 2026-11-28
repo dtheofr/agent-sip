@@ -68,6 +68,7 @@ class Vad(unittest.IsolatedAsyncioTestCase):
         captured = await play_interruptible(call, QUIET, EnergyVAD(), min_speech=0.1)
         await asyncio.sleep(0)
         self.assertIsNotNone(captured)
+        assert captured is not None  # narrows the Optional for the type checker
         self.assertTrue(call.cancelled)
         self.assertGreaterEqual(len(captured), 160 * 5)
 
