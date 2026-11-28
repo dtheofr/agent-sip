@@ -1,4 +1,5 @@
 """SIP message parsing and building."""
+
 from dataclasses import dataclass, field
 
 
@@ -51,7 +52,7 @@ def parse(data: bytes) -> SipMessage:
 def header_uri(value: str) -> str:
     """'"Name" <sip:a@b>;tag=x' -> 'sip:a@b'."""
     if "<" in value and ">" in value:
-        return value[value.index("<") + 1:value.index(">")]
+        return value[value.index("<") + 1 : value.index(">")]
     return value.split(";")[0].strip()
 
 
@@ -69,8 +70,15 @@ def _finish(lines: list[str], body: str) -> bytes:
     return "\r\n".join(lines).encode() + body_b
 
 
-def build_response(req: SipMessage, code: int, reason: str, *, contact: str,
-                   to_tag: str | None = None, body: str = "") -> bytes:
+def build_response(
+    req: SipMessage,
+    code: int,
+    reason: str,
+    *,
+    contact: str,
+    to_tag: str | None = None,
+    body: str = "",
+) -> bytes:
     to = req.header("to")
     if to_tag and "tag=" not in to:
         to += f";tag={to_tag}"
@@ -86,8 +94,19 @@ def build_response(req: SipMessage, code: int, reason: str, *, contact: str,
     return _finish(lines, body)
 
 
-def build_request(method: str, uri: str, *, via: str, branch: str, from_: str, to: str,
-                  call_id: str, cseq: int, contact: str, body: str = "") -> bytes:
+def build_request(
+    method: str,
+    uri: str,
+    *,
+    via: str,
+    branch: str,
+    from_: str,
+    to: str,
+    call_id: str,
+    cseq: int,
+    contact: str,
+    body: str = "",
+) -> bytes:
     lines = [
         f"{method} {uri} SIP/2.0",
         f"Via: SIP/2.0/UDP {via};branch={branch};rport",

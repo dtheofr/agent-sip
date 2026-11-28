@@ -6,6 +6,7 @@ The API is synchronous on purpose. Handlers and the scheduler run on the asyncio
 event loop, so they must call these helpers through :func:`asyncio.to_thread`
 (see :class:`agent_sip.reminders.store.ReminderStore`).
 """
+
 from __future__ import annotations
 
 import os

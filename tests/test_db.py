@@ -62,8 +62,7 @@ class MigrateTest(unittest.TestCase):
 
     def _tables(self) -> set[str]:
         return {
-            row[0]
-            for row in self.conn.execute("SELECT name FROM sqlite_master WHERE type='table'")
+            row[0] for row in self.conn.execute("SELECT name FROM sqlite_master WHERE type='table'")
         }
 
     def test_fresh_db_starts_at_version_zero(self):

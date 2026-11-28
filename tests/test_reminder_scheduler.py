@@ -4,6 +4,7 @@ A fake server records ``originate`` calls and lets tests drive ``answered`` /
 ``ended``; the clock is injectable and intervals are tiny, so nothing here waits
 on wall-clock minutes.
 """
+
 import array
 import asyncio
 import json
@@ -93,8 +94,7 @@ async def wait_for(predicate, timeout: float = 2.0) -> None:
         await asyncio.sleep(0.005)
 
 
-async def wait_status(store: ReminderStore, reminder_id: int, status: str,
-                      timeout: float = 2.0):
+async def wait_status(store: ReminderStore, reminder_id: int, status: str, timeout: float = 2.0):
     loop = asyncio.get_running_loop()
     deadline = loop.time() + timeout
     while True:
@@ -118,8 +118,9 @@ class SchedulerTest(unittest.IsolatedAsyncioTestCase):
         self.store = ReminderStore(self.conn)
         self.clock = Clock()
         self.server = FakeServer()
-        self.cfg = RemindersConfig(ring_timeout=1.0, retry_attempts=3,
-                                   retry_interval=5.0, max_late=3600.0, timezone="UTC")
+        self.cfg = RemindersConfig(
+            ring_timeout=1.0, retry_attempts=3, retry_interval=5.0, max_late=3600.0, timezone="UTC"
+        )
         self.scheduler = ReminderScheduler(self.store, self.cfg, self.server, now=self.clock)
 
     async def asyncTearDown(self):
@@ -225,7 +226,7 @@ class SchedulerTest(unittest.IsolatedAsyncioTestCase):
 
         async def drop(call):
             self.server.answer(call)
-            self.server.end_call(call)   # hangs up before on_opening_done
+            self.server.end_call(call)  # hangs up before on_opening_done
 
         await self.drive(reminder, drop)
         row = await self.store.get(reminder.id)
@@ -245,14 +246,18 @@ class SchedulerTest(unittest.IsolatedAsyncioTestCase):
     # -- loop: wake / create / delete ----------------------------------------
     async def test_create_wakes_and_deleted_reminder_never_rings(self):
         tools = reminder_tools(
-            self.store, tz="UTC", phones=[PhoneConfig(name="phone")],
-            on_change=self.scheduler.wake, now=self.clock,
+            self.store,
+            tz="UTC",
+            phones=[PhoneConfig(name="phone")],
+            on_change=self.scheduler.wake,
+            now=self.clock,
         )
         registry = ToolRegistry(tools)
         await self.scheduler.start()
 
-        await registry.call("create_reminder", json.dumps(
-            {"message": "far away", "when": iso(self.clock.t + 1000)}))
+        await registry.call(
+            "create_reminder", json.dumps({"message": "far away", "when": iso(self.clock.t + 1000)})
+        )
         rows = await self.store.list(None)
         self.assertEqual(len(rows), 1)
         reminder_id = rows[0].id
@@ -266,8 +271,9 @@ class SchedulerTest(unittest.IsolatedAsyncioTestCase):
         await wait_status(self.store, reminder_id, "done")
 
         # A different reminder deleted before its time is re-planned away.
-        await registry.call("create_reminder", json.dumps(
-            {"message": "deleted", "when": iso(self.clock.t + 1000)}))
+        await registry.call(
+            "create_reminder", json.dumps({"message": "deleted", "when": iso(self.clock.t + 1000)})
+        )
         deleted_id = (await self.store.list(None))[0].id
         await registry.call("delete_reminder", json.dumps({"id": deleted_id}))
         self.clock.advance(1001)
@@ -293,8 +299,7 @@ class SchedulerTest(unittest.IsolatedAsyncioTestCase):
     async def test_recovery_beyond_max_late_does_not_call(self):
         due = int(self.clock.t) - 7200
         one_shot = await self.add(message="old one", due_at=due, next_try_at=due)
-        recurring = await self.add(message="old daily", due_at=due, next_try_at=due,
-                                   repeat="daily")
+        recurring = await self.add(message="old daily", due_at=due, next_try_at=due, repeat="daily")
         await self.scheduler.start()
         await asyncio.sleep(0.15)
 
@@ -350,6 +355,7 @@ class SchedulerTest(unittest.IsolatedAsyncioTestCase):
         async def action(call):
             self.server.answer(call)
             await self.scheduler.delivered(reminder_id)
+
         return action
 
     async def _end_call(self, call):
@@ -359,6 +365,7 @@ class SchedulerTest(unittest.IsolatedAsyncioTestCase):
 # ---------------------------------------------------------------------------
 # Pickup flow: AssistantHandler opening
 # ---------------------------------------------------------------------------
+
 
 class FakeTranscriber:
     def __init__(self, texts=()) -> None:
@@ -420,7 +427,7 @@ class HandlerCall:
 def opening_metadata(message: str = "call the dentist", on_done=None) -> dict:
     return {
         "opening": f'[REMINDER] The user asked to be reminded: "{message}". '
-                   "Scheduled for 08:30 (now 08:31). Tell them now, briefly.",
+        "Scheduled for 08:30 (now 08:31). Tell them now, briefly.",
         "opening_fallback": message,
         "on_opening_done": on_done,
     }
@@ -428,8 +435,14 @@ def opening_metadata(message: str = "call the dentist", on_done=None) -> dict:
 
 class OpeningHandlerTest(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
-        self.audio = AudioConfig(vad="energy", barge_in=False, earcons=False,
-                                 no_speech_timeout=0.05, silence_end=0.05, max_record=0.2)
+        self.audio = AudioConfig(
+            vad="energy",
+            barge_in=False,
+            earcons=False,
+            no_speech_timeout=0.05,
+            silence_end=0.05,
+            max_record=0.2,
+        )
         self.synth = FakeSynth()
 
     async def asyncSetUp(self):
@@ -443,8 +456,13 @@ class OpeningHandlerTest(unittest.IsolatedAsyncioTestCase):
         self._tmp.cleanup()
 
     def handler(self, agent, transcriber=None):
-        return AssistantHandler(self.audio, transcriber or FakeTranscriber(), self.synth,
-                                lambda call: agent, greeting="STATIC GREETING")
+        return AssistantHandler(
+            self.audio,
+            transcriber or FakeTranscriber(),
+            self.synth,
+            lambda call: agent,
+            greeting="STATIC GREETING",
+        )
 
     async def test_opening_skips_static_greeting(self):
         delivered = asyncio.Event()
@@ -482,8 +500,9 @@ class OpeningHandlerTest(unittest.IsolatedAsyncioTestCase):
         threading.Thread(target=srv.serve_forever, daemon=True).start()
         self.addCleanup(srv.server_close)
         self.addCleanup(srv.shutdown)
-        agent = OpenAIChatAgent(LlmConfig(base_url=f"http://127.0.0.1:{srv.server_port}"),
-                                system_prompt="sys")
+        agent = OpenAIChatAgent(
+            LlmConfig(base_url=f"http://127.0.0.1:{srv.server_port}"), system_prompt="sys"
+        )
         call = HandlerCall(metadata=opening_metadata(), end_after_plays=1)
         await asyncio.wait_for(self.handler(agent).on_call(call), 3)
 
@@ -494,7 +513,7 @@ class OpeningHandlerTest(unittest.IsolatedAsyncioTestCase):
     async def test_llm_failure_falls_back_to_raw_reminder(self):
         delivered = asyncio.Event()
 
-        def on_done():   # sync callback: must still work
+        def on_done():  # sync callback: must still work
             delivered.set()
 
         agent = FakeAgent(fail=True)
@@ -514,8 +533,9 @@ class OpeningHandlerTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.synth.texts, ["ok"])
 
     async def test_conversation_continues_and_reminder_tools_stay_available(self):
-        tools = reminder_tools(self.store, tz="UTC", phones=[PhoneConfig(name="phone")],
-                               call_phone="phone")
+        tools = reminder_tools(
+            self.store, tz="UTC", phones=[PhoneConfig(name="phone")], call_phone="phone"
+        )
         agent = FakeAgent(replies=["Opening reply", "Second reply"])
         agent.tools = ToolRegistry(tools)
         frames = [array.array("h", [20000] * 160) for _ in range(3)]
@@ -528,8 +548,9 @@ class OpeningHandlerTest(unittest.IsolatedAsyncioTestCase):
 
         # The per-call tools remain usable after the opening.
         self.assertEqual(await agent.tools.call("list_reminders", "{}"), "no reminders")
-        created = await agent.tools.call("create_reminder", json.dumps(
-            {"message": "again", "when": iso(NOW + 86_400)}))
+        created = await agent.tools.call(
+            "create_reminder", json.dumps({"message": "again", "when": iso(NOW + 86_400)})
+        )
         self.assertIn("created reminder", created)
         self.assertEqual(len(await self.store.list(None)), 1)
 

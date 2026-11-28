@@ -1,4 +1,5 @@
 """TTS through any OpenAI-shaped /audio/speech endpoint (stdlib only)."""
+
 import array
 import asyncio
 import json
@@ -14,14 +15,19 @@ class OpenAISynthesizer:
         self.cfg = cfg
 
     def _request(self, text: str) -> array.array:
-        payload = {"model": self.cfg.model, "voice": self.cfg.voice, "input": text,
-                   "response_format": self.cfg.response_format}
-        payload.update(self.cfg.extra)          # custom params win
+        payload = {
+            "model": self.cfg.model,
+            "voice": self.cfg.voice,
+            "input": text,
+            "response_format": self.cfg.response_format,
+        }
+        payload.update(self.cfg.extra)  # custom params win
         headers = {"Content-Type": "application/json"}
         if self.cfg.api_key:
             headers["Authorization"] = f"Bearer {self.cfg.api_key}"
-        req = urllib.request.Request(self.cfg.base_url.rstrip("/") + "/audio/speech",
-                                     json.dumps(payload).encode(), headers)
+        req = urllib.request.Request(
+            self.cfg.base_url.rstrip("/") + "/audio/speech", json.dumps(payload).encode(), headers
+        )
         try:
             with urllib.request.urlopen(req, timeout=self.cfg.timeout) as resp:
                 data = resp.read()

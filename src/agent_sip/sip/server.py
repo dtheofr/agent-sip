@@ -1,4 +1,5 @@
 """SIP UAS/UAC over UDP. No application logic lives here: see CallHandler."""
+
 import asyncio
 import logging
 import socket
@@ -39,25 +40,32 @@ class _SipProtocol(asyncio.DatagramProtocol):
 
 
 class SipServer:
-    def __init__(self, config: SipConfig, handler: CallHandler,
-                 phones: list[PhoneConfig] | None = None) -> None:
+    def __init__(
+        self, config: SipConfig, handler: CallHandler, phones: list[PhoneConfig] | None = None
+    ) -> None:
         self.cfg = config
         self.phones = {p.name: p for p in phones or []}
         self.handler = handler
         self.calls: dict[str, Call] = {}
         self.local_ip = config.local_ip or detect_local_ip(
-            next((p.ip for p in self.phones.values() if p.ip), "8.8.8.8"))
+            next((p.ip for p in self.phones.values() if p.ip), "8.8.8.8")
+        )
         self._transport: asyncio.DatagramTransport | None = None
         self._tasks: set[asyncio.Task] = set()
-        self._pending: set[str] = set()   # INVITEs being set up
+        self._pending: set[str] = set()  # INVITEs being set up
 
     # ---------------- lifecycle ----------------
     async def start(self) -> None:
         loop = asyncio.get_running_loop()
         self._transport, _ = await loop.create_datagram_endpoint(
-            lambda: _SipProtocol(self), local_addr=(self.cfg.bind_host, self.cfg.port))
-        log.info("SIP listening on %s:%d (advertising %s)",
-                 self.cfg.bind_host, self.cfg.port, self.local_ip)
+            lambda: _SipProtocol(self), local_addr=(self.cfg.bind_host, self.cfg.port)
+        )
+        log.info(
+            "SIP listening on %s:%d (advertising %s)",
+            self.cfg.bind_host,
+            self.cfg.port,
+            self.local_ip,
+        )
 
     async def stop(self) -> None:
         for call in list(self.calls.values()):
@@ -99,12 +107,20 @@ class SipServer:
             return rtp, port
         raise RuntimeError("No free RTP port")
 
-    def _in_dialog(self, call: Call, method: str, *, cseq: int | None = None,
-                   branch: str | None = None) -> bytes:
+    def _in_dialog(
+        self, call: Call, method: str, *, cseq: int | None = None, branch: str | None = None
+    ) -> bytes:
         return build_request(
-            method, call.remote_target, via=self._via, branch=branch or "z9hG4bK" + _rand(),
-            from_=call.local_hdr, to=call.remote_hdr, call_id=call.call_id,
-            cseq=cseq if cseq is not None else call.cseq, contact=self._contact)
+            method,
+            call.remote_target,
+            via=self._via,
+            branch=branch or "z9hG4bK" + _rand(),
+            from_=call.local_hdr,
+            to=call.remote_hdr,
+            call_id=call.call_id,
+            cseq=cseq if cseq is not None else call.cseq,
+            contact=self._contact,
+        )
 
     # ---------------- dispatch ----------------
     def _on_datagram(self, data: bytes, addr) -> None:
@@ -124,7 +140,7 @@ class SipServer:
         method = msg.method
         call = self.calls.get(msg.call_id)
         if method == "INVITE":
-            if call:                                   # retransmission
+            if call:  # retransmission
                 if call.final_response:
                     self._send(call.final_response, addr)
                 return
@@ -137,7 +153,7 @@ class SipServer:
                 log.info("[%s] remote %s", call.call_id[:8], method)
                 self._end(call)
         elif method != "ACK":
-            self._reply(msg, 200, "OK", addr)          # OPTIONS, NOTIFY...
+            self._reply(msg, 200, "OK", addr)  # OPTIONS, NOTIFY...
 
     async def _handle_invite(self, msg: SipMessage, addr) -> None:
         number = header_uri(msg.uri).removeprefix("sip:").split("@")[0]
@@ -158,22 +174,37 @@ class SipServer:
         rtp.remote = remote_rtp
         contact = msg.header("contact")
         call = Call(
-            self, call_id=msg.call_id, direction="incoming", number=number,
-            local_hdr=msg.header("to") + f";tag={tag}", remote_hdr=msg.header("from"),
+            self,
+            call_id=msg.call_id,
+            direction="incoming",
+            number=number,
+            local_hdr=msg.header("to") + f";tag={tag}",
+            remote_hdr=msg.header("from"),
             remote_target=header_uri(contact) if contact else header_uri(msg.header("from")),
-            sip_addr=addr, rtp=rtp, rtp_port=port,
-            phone=next((p.name for p in self.phones.values() if p.ip == addr[0]), None))
+            sip_addr=addr,
+            rtp=rtp,
+            rtp_port=port,
+            phone=next((p.name for p in self.phones.values() if p.ip == addr[0]), None),
+        )
         self.calls[call.call_id] = call
-        log.info("[%s] incoming call from %s, dialed %r, RTP %s:%d <-> :%d",
-                 call.call_id[:8], call.phone or addr[0], number, *remote_rtp, port)
+        log.info(
+            "[%s] incoming call from %s, dialed %r, RTP %s:%d <-> :%d",
+            call.call_id[:8],
+            call.phone or addr[0],
+            number,
+            *remote_rtp,
+            port,
+        )
         self._reply(msg, 180, "Ringing", addr, to_tag=tag)
-        call.final_response = self._reply(msg, 200, "OK", addr, to_tag=tag,
-                                          body=build_sdp(self.local_ip, port))
+        call.final_response = self._reply(
+            msg, 200, "OK", addr, to_tag=tag, body=build_sdp(self.local_ip, port)
+        )
         self._activate(call)
 
     # ---------------- outgoing calls ----------------
-    async def originate(self, phone: str | PhoneConfig | None = None,
-                        metadata: dict | None = None) -> Call:
+    async def originate(
+        self, phone: str | PhoneConfig | None = None, metadata: dict | None = None
+    ) -> Call:
         """Ring a known phone (by name or config; default: the only/first one).
 
         The handler starts when the phone is answered. ``metadata`` is attached to
@@ -192,10 +223,20 @@ class SipServer:
         call_id = f"{_rand(12)}@{self.local_ip}"
         local = f"<sip:{self.cfg.local_user}@{self.local_ip}>;tag={_rand()}"
         remote = f"<sip:{user}@{host}>"
-        call = Call(self, call_id=call_id, direction="outgoing", local_hdr=local,
-                    remote_hdr=remote, remote_target=f"sip:{user}@{host}:{port}",
-                    sip_addr=(host, port), rtp=rtp, rtp_port=rtp_port, number=user,
-                    phone=phone.name, metadata=metadata)
+        call = Call(
+            self,
+            call_id=call_id,
+            direction="outgoing",
+            local_hdr=local,
+            remote_hdr=remote,
+            remote_target=f"sip:{user}@{host}:{port}",
+            sip_addr=(host, port),
+            rtp=rtp,
+            rtp_port=rtp_port,
+            number=user,
+            phone=phone.name,
+            metadata=metadata,
+        )
         call.invite_branch = "z9hG4bK" + _rand()
         self.calls[call_id] = call
         self._send(self._invite(call, build_sdp(self.local_ip, rtp_port)), call.sip_addr)
@@ -204,9 +245,17 @@ class SipServer:
 
     def _invite(self, call: Call, sdp: str) -> bytes:
         return build_request(
-            "INVITE", call.remote_target, via=self._via, branch=call.invite_branch,
-            from_=call.local_hdr, to=call.remote_hdr, call_id=call.call_id, cseq=1,
-            contact=self._contact, body=sdp)
+            "INVITE",
+            call.remote_target,
+            via=self._via,
+            branch=call.invite_branch,
+            from_=call.local_hdr,
+            to=call.remote_hdr,
+            call_id=call.call_id,
+            cseq=1,
+            contact=self._contact,
+            body=sdp,
+        )
 
     def _on_response(self, msg: SipMessage, addr) -> None:
         call = self.calls.get(msg.call_id)
@@ -216,7 +265,7 @@ class SipServer:
         if code < 200:
             log.info("[%s] %s", call.call_id[:8], msg.start_line)
         elif code == 200:
-            if call.state == "active":                 # retransmitted 200: re-ACK
+            if call.state == "active":  # retransmitted 200: re-ACK
                 self._send(self._in_dialog(call, "ACK", cseq=1), call.sip_addr)
                 return
             call.remote_hdr = msg.header("to")
@@ -236,8 +285,16 @@ class SipServer:
         else:
             to = msg.header("to")
             ack = build_request(
-                "ACK", call.remote_target, via=self._via, branch=call.invite_branch,
-                from_=call.local_hdr, to=to, call_id=call.call_id, cseq=1, contact=self._contact)
+                "ACK",
+                call.remote_target,
+                via=self._via,
+                branch=call.invite_branch,
+                from_=call.local_hdr,
+                to=to,
+                call_id=call.call_id,
+                cseq=1,
+                contact=self._contact,
+            )
             self._send(ack, call.sip_addr)
             log.info("[%s] call failed: %s", call.call_id[:8], msg.start_line)
             self._end(call)
@@ -268,9 +325,10 @@ class SipServer:
         if call.state == "active":
             call.cseq += 1
             self._send(self._in_dialog(call, "BYE"), call.sip_addr)
-        elif call.direction == "outgoing":             # still ringing: CANCEL
-            self._send(self._in_dialog(call, "CANCEL", cseq=1, branch=call.invite_branch),
-                       call.sip_addr)
+        elif call.direction == "outgoing":  # still ringing: CANCEL
+            self._send(
+                self._in_dialog(call, "CANCEL", cseq=1, branch=call.invite_branch), call.sip_addr
+            )
         log.info("[%s] hangup", call.call_id[:8])
         self._end(call)
 

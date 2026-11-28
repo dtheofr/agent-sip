@@ -1,4 +1,5 @@
 """Web tools: ``web_search`` (Tavily) and ``fetch_url`` (local, SSRF-guarded). Stdlib only."""
+
 import asyncio
 import ipaddress
 import json
@@ -17,8 +18,21 @@ UA = f"Mozilla/5.0 (compatible; agent-sip/{__version__})"
 MAX_REDIRECTS = 5
 TEXT_TYPES = ("text/", "application/json", "application/xhtml+xml", "application/xml")
 SKIP_TAGS = {"script", "style", "head", "nav", "footer", "svg", "noscript", "template"}
-BLOCK_TAGS = {"p", "div", "br", "li", "tr", "h1", "h2", "h3", "h4", "h5", "h6", "section",
-              "article"}
+BLOCK_TAGS = {
+    "p",
+    "div",
+    "br",
+    "li",
+    "tr",
+    "h1",
+    "h2",
+    "h3",
+    "h4",
+    "h5",
+    "h6",
+    "section",
+    "article",
+}
 
 
 def check_public_url(url: str) -> None:
@@ -27,8 +41,9 @@ def check_public_url(url: str) -> None:
     if u.scheme not in ("http", "https") or not u.hostname:
         raise ValueError("only http and https URLs are allowed")
     try:
-        infos = socket.getaddrinfo(u.hostname, u.port or (443 if u.scheme == "https" else 80),
-                                   type=socket.SOCK_STREAM)
+        infos = socket.getaddrinfo(
+            u.hostname, u.port or (443 if u.scheme == "https" else 80), type=socket.SOCK_STREAM
+        )
     except socket.gaierror as e:
         raise ValueError(f"cannot resolve {u.hostname}") from e
     for info in infos:
@@ -75,7 +90,7 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 
 
 def _fetch(url: str, cfg: WebToolsConfig, check=check_public_url) -> str:
-    opener = urllib.request.build_opener(_NoRedirect)   # follow redirects manually, re-checking
+    opener = urllib.request.build_opener(_NoRedirect)  # follow redirects manually, re-checking
     for _ in range(MAX_REDIRECTS + 1):
         check(url)
         req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "text/html,*/*"})
@@ -96,17 +111,23 @@ def _fetch(url: str, cfg: WebToolsConfig, check=check_public_url) -> str:
         if "html" in ctype:
             text = html_to_text(text)
         if len(text) > cfg.fetch_max_chars:
-            text = text[:cfg.fetch_max_chars] + " [truncated]"
+            text = text[: cfg.fetch_max_chars] + " [truncated]"
         return text or "(empty page)"
     raise RuntimeError("too many redirects")
 
 
 def _search(query: str, cfg: WebToolsConfig) -> str:
-    payload = {"query": query, "max_results": cfg.search_max_results,
-               "search_depth": cfg.search_depth, "include_answer": True}
+    payload = {
+        "query": query,
+        "max_results": cfg.search_max_results,
+        "search_depth": cfg.search_depth,
+        "include_answer": True,
+    }
     req = urllib.request.Request(
-        cfg.tavily_base_url.rstrip("/") + "/search", json.dumps(payload).encode(),
-        {"Content-Type": "application/json", "Authorization": f"Bearer {cfg.tavily_api_key}"})
+        cfg.tavily_base_url.rstrip("/") + "/search",
+        json.dumps(payload).encode(),
+        {"Content-Type": "application/json", "Authorization": f"Bearer {cfg.tavily_api_key}"},
+    )
     try:
         with urllib.request.urlopen(req, timeout=cfg.timeout) as resp:
             data = json.load(resp)
@@ -125,18 +146,34 @@ def web_tools(cfg: WebToolsConfig, check=check_public_url) -> list[Tool]:
     """Tools enabled by config. `check` is the URL guard (override only in tests)."""
     tools = []
     if cfg.tavily_api_key:
+
         async def web_search(query: str) -> str:
             return await asyncio.to_thread(_search, query, cfg)
-        tools.append(Tool(
-            "web_search", "Search the web for current information. Returns a short answer "
-            "and top result snippets.", web_search,
-            {"type": "object", "properties": {"query": {"type": "string"}},
-             "required": ["query"]}))
+
+        tools.append(
+            Tool(
+                "web_search",
+                "Search the web for current information. Returns a short answer "
+                "and top result snippets.",
+                web_search,
+                {
+                    "type": "object",
+                    "properties": {"query": {"type": "string"}},
+                    "required": ["query"],
+                },
+            )
+        )
     if cfg.fetch_enabled:
+
         async def fetch_url(url: str) -> str:
             return await asyncio.to_thread(_fetch, url, cfg, check)
-        tools.append(Tool(
-            "fetch_url", "Fetch a public web page and return its text content.", fetch_url,
-            {"type": "object", "properties": {"url": {"type": "string"}},
-             "required": ["url"]}))
+
+        tools.append(
+            Tool(
+                "fetch_url",
+                "Fetch a public web page and return its text content.",
+                fetch_url,
+                {"type": "object", "properties": {"url": {"type": "string"}}, "required": ["url"]},
+            )
+        )
     return tools

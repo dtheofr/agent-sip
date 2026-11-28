@@ -1,4 +1,5 @@
 """End-to-end on loopback: a fake phone calls the server, which echoes audio."""
+
 import array
 import asyncio
 import socket
@@ -24,7 +25,7 @@ class Echo(CallHandler):
         self.ended = asyncio.Event()
 
     async def on_call(self, call: Call) -> None:
-        await call.play(array.array("h", [1000] * 800))   # 100 ms
+        await call.play(array.array("h", [1000] * 800))  # 100 ms
 
     async def on_call_end(self, call: Call) -> None:
         self.ended.set()
@@ -32,8 +33,13 @@ class Echo(CallHandler):
 
 class Flow(unittest.IsolatedAsyncioTestCase):
     async def test_incoming_call(self):
-        cfg = SipConfig(local_ip="127.0.0.1", bind_host="127.0.0.1", port=55060,
-                        rtp_port_min=55100, rtp_port_max=55120)
+        cfg = SipConfig(
+            local_ip="127.0.0.1",
+            bind_host="127.0.0.1",
+            port=55060,
+            rtp_port_min=55100,
+            rtp_port_max=55120,
+        )
         handler = Echo()
         server = SipServer(cfg, handler)
         await server.start()
@@ -44,13 +50,14 @@ class Flow(unittest.IsolatedAsyncioTestCase):
         rtp = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         rtp.bind(("127.0.0.1", 0))
         rtp.setblocking(False)
-        sdp = ("v=0\r\nc=IN IP4 127.0.0.1\r\nt=0 0\r\n"
-               f"m=audio {rtp.getsockname()[1]} RTP/AVP 0\r\n")
+        sdp = f"v=0\r\nc=IN IP4 127.0.0.1\r\nt=0 0\r\nm=audio {rtp.getsockname()[1]} RTP/AVP 0\r\n"
         port = phone.getsockname()[1]
-        invite = (f"INVITE sip:100@127.0.0.1 SIP/2.0\r\nVia: SIP/2.0/UDP 127.0.0.1:{port};branch=z9hG4bKx\r\n"
-                  f"From: <sip:p@127.0.0.1>;tag=a\r\nTo: <sip:100@127.0.0.1>\r\nCall-ID: c1\r\n"
-                  f"CSeq: 1 INVITE\r\nContact: <sip:p@127.0.0.1:{port}>\r\n"
-                  f"Content-Length: {len(sdp)}\r\n\r\n{sdp}")
+        invite = (
+            f"INVITE sip:100@127.0.0.1 SIP/2.0\r\nVia: SIP/2.0/UDP 127.0.0.1:{port};branch=z9hG4bKx\r\n"
+            f"From: <sip:p@127.0.0.1>;tag=a\r\nTo: <sip:100@127.0.0.1>\r\nCall-ID: c1\r\n"
+            f"CSeq: 1 INVITE\r\nContact: <sip:p@127.0.0.1:{port}>\r\n"
+            f"Content-Length: {len(sdp)}\r\n\r\n{sdp}"
+        )
         phone.sendto(invite.encode(), ("127.0.0.1", 55060))
 
         codes, ok = [], None
@@ -91,12 +98,14 @@ class Recording(CallHandler):
         self.hold = asyncio.Event()
 
     async def on_call(self, call: Call) -> None:
-        self.seen.append({
-            "call": call,
-            "metadata": dict(call.metadata),
-            "answered": call.answered.is_set(),
-            "active": call.active,
-        })
+        self.seen.append(
+            {
+                "call": call,
+                "metadata": dict(call.metadata),
+                "answered": call.answered.is_set(),
+                "active": call.active,
+            }
+        )
         self.started.set()
         await self.hold.wait()
 
@@ -146,13 +155,17 @@ class FakePhone:
 
     def answer(self, invite: SipMessage) -> None:
         body = build_sdp("127.0.0.1", self.rtp_port)
-        self.sock.sendto(build_response(invite, 200, "OK", contact=self.contact,
-                                        to_tag="ph", body=body), self.server_addr)
+        self.sock.sendto(
+            build_response(invite, 200, "OK", contact=self.contact, to_tag="ph", body=body),
+            self.server_addr,
+        )
 
     def reject(self, invite: SipMessage, code: int) -> None:
         reason = {486: "Busy Here", 603: "Decline"}.get(code, "Decline")
-        self.sock.sendto(build_response(invite, code, reason, contact=self.contact,
-                                        to_tag="ph"), self.server_addr)
+        self.sock.sendto(
+            build_response(invite, code, reason, contact=self.contact, to_tag="ph"),
+            self.server_addr,
+        )
 
     def close(self) -> None:
         self._task.cancel()
@@ -166,11 +179,19 @@ class Outgoing(unittest.IsolatedAsyncioTestCase):
     async def _setup(self, sip_port: int):
         loop = asyncio.get_running_loop()
         phone = FakePhone(loop)
-        cfg = SipConfig(local_ip="127.0.0.1", bind_host="127.0.0.1", port=sip_port,
-                        rtp_port_min=sip_port + 100, rtp_port_max=sip_port + 120)
+        cfg = SipConfig(
+            local_ip="127.0.0.1",
+            bind_host="127.0.0.1",
+            port=sip_port,
+            rtp_port_min=sip_port + 100,
+            rtp_port_max=sip_port + 120,
+        )
         handler = Recording()
-        server = SipServer(cfg, handler, phones=[
-            PhoneConfig(name="phone", ip="127.0.0.1", port=phone.port, user="phone")])
+        server = SipServer(
+            cfg,
+            handler,
+            phones=[PhoneConfig(name="phone", ip="127.0.0.1", port=phone.port, user="phone")],
+        )
         await server.start()
         phone.server_addr = ("127.0.0.1", sip_port)
 
@@ -214,7 +235,7 @@ class Outgoing(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(server.calls, {})
 
                 # the RTP port was released: a new call can reuse it
-                await asyncio.sleep(0.05)          # let the transport finish closing
+                await asyncio.sleep(0.05)  # let the transport finish closing
                 call2 = await server.originate("phone")
                 await phone.expect("INVITE")
                 self.assertEqual(call2.rtp_port, call.rtp_port)
@@ -231,7 +252,7 @@ class Outgoing(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(call.answered.is_set())
         self.assertEqual(server.calls, {})
 
-        await asyncio.sleep(0.05)                  # let the transport finish closing
+        await asyncio.sleep(0.05)  # let the transport finish closing
         call2 = await server.originate("phone")
         await phone.expect("INVITE")
         self.assertEqual(call2.rtp_port, call.rtp_port)
@@ -244,7 +265,7 @@ class Outgoing(unittest.IsolatedAsyncioTestCase):
         await call.hangup()
         await phone.expect("CANCEL")
 
-        phone.answer(invite)                  # 200 OK arrives after our CANCEL
+        phone.answer(invite)  # 200 OK arrives after our CANCEL
         await asyncio.sleep(0.2)
         self.assertFalse(handler.started.is_set())
         self.assertEqual(server.calls, {})
@@ -253,8 +274,13 @@ class Outgoing(unittest.IsolatedAsyncioTestCase):
 
 class Incoming(unittest.IsolatedAsyncioTestCase):
     async def test_incoming_metadata_empty_and_answered_set(self):
-        cfg = SipConfig(local_ip="127.0.0.1", bind_host="127.0.0.1", port=55300,
-                        rtp_port_min=55320, rtp_port_max=55340)
+        cfg = SipConfig(
+            local_ip="127.0.0.1",
+            bind_host="127.0.0.1",
+            port=55300,
+            rtp_port_min=55320,
+            rtp_port_max=55340,
+        )
         handler = Recording()
         server = SipServer(cfg, handler)
         await server.start()
@@ -275,12 +301,14 @@ class Incoming(unittest.IsolatedAsyncioTestCase):
         loop = asyncio.get_running_loop()
         sdp = build_sdp("127.0.0.1", rtp.getsockname()[1])
         port = phone.getsockname()[1]
-        invite = (f"INVITE sip:100@127.0.0.1 SIP/2.0\r\n"
-                  f"Via: SIP/2.0/UDP 127.0.0.1:{port};branch=z9hG4bKx\r\n"
-                  f"From: <sip:p@127.0.0.1>;tag=a\r\nTo: <sip:100@127.0.0.1>\r\n"
-                  f"Call-ID: c-inc\r\nCSeq: 1 INVITE\r\n"
-                  f"Contact: <sip:p@127.0.0.1:{port}>\r\n"
-                  f"Content-Length: {len(sdp)}\r\n\r\n{sdp}")
+        invite = (
+            f"INVITE sip:100@127.0.0.1 SIP/2.0\r\n"
+            f"Via: SIP/2.0/UDP 127.0.0.1:{port};branch=z9hG4bKx\r\n"
+            f"From: <sip:p@127.0.0.1>;tag=a\r\nTo: <sip:100@127.0.0.1>\r\n"
+            f"Call-ID: c-inc\r\nCSeq: 1 INVITE\r\n"
+            f"Contact: <sip:p@127.0.0.1:{port}>\r\n"
+            f"Content-Length: {len(sdp)}\r\n\r\n{sdp}"
+        )
         phone.sendto(invite.encode(), ("127.0.0.1", 55300))
 
         while True:
@@ -329,19 +357,38 @@ class ReminderIntegration(unittest.IsolatedAsyncioTestCase):
             loop = asyncio.get_running_loop()
             phone = FakePhone(loop)
             sip_port = 55400
-            cfg = SipConfig(local_ip="127.0.0.1", bind_host="127.0.0.1", port=sip_port,
-                            rtp_port_min=55420, rtp_port_max=55460)
-            audio = AudioConfig(vad="energy", barge_in=False, earcons=False,
-                                no_speech_timeout=0.2, silence_end=0.1, max_record=1.0)
+            cfg = SipConfig(
+                local_ip="127.0.0.1",
+                bind_host="127.0.0.1",
+                port=sip_port,
+                rtp_port_min=55420,
+                rtp_port_max=55460,
+            )
+            audio = AudioConfig(
+                vad="energy",
+                barge_in=False,
+                earcons=False,
+                no_speech_timeout=0.2,
+                silence_end=0.1,
+                max_record=1.0,
+            )
             synth = _FakeSynth()
             agent = _FakeAgent()
             handler = AssistantHandler(audio, _FakeTranscriber(), synth, lambda call: agent)
-            server = SipServer(cfg, handler, phones=[
-                PhoneConfig(name="phone", ip="127.0.0.1", port=phone.port, user="phone")])
+            server = SipServer(
+                cfg,
+                handler,
+                phones=[PhoneConfig(name="phone", ip="127.0.0.1", port=phone.port, user="phone")],
+            )
             scheduler = ReminderScheduler(
                 store,
-                RemindersConfig(ring_timeout=2.0, retry_attempts=2,
-                                retry_interval=60.0, max_late=3600.0, timezone="UTC"),
+                RemindersConfig(
+                    ring_timeout=2.0,
+                    retry_attempts=2,
+                    retry_interval=60.0,
+                    max_late=3600.0,
+                    timezone="UTC",
+                ),
                 server,
             )
             await server.start()
@@ -356,8 +403,9 @@ class ReminderIntegration(unittest.IsolatedAsyncioTestCase):
             self.addAsyncCleanup(cleanup)
 
             now = int(time.time())
-            reminder = await store.add("call the dentist", now, tz="UTC", phone="phone",
-                                       next_try_at=now, created_at=now)
+            reminder = await store.add(
+                "call the dentist", now, tz="UTC", phone="phone", next_try_at=now, created_at=now
+            )
             await scheduler.start()
 
             invite = await phone.expect("INVITE", timeout=5)

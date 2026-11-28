@@ -1,4 +1,5 @@
 """RTP session: one UDP socket per call, G.711 u-law, 20 ms packets."""
+
 import array
 import asyncio
 import logging
@@ -39,14 +40,14 @@ class RtpSession(asyncio.DatagramProtocol):
     def datagram_received(self, data: bytes, addr) -> None:
         if len(data) < 12:
             return
-        off = 12 + 4 * (data[0] & 0x0F)                 # skip CSRC list
-        if data[0] & 0x10 and len(data) >= off + 4:     # skip header extension
-            off += 4 + 4 * struct.unpack("!H", data[off + 2:off + 4])[0]
-        if (data[1] & 0x7F) != 0:                       # PCMU only
+        off = 12 + 4 * (data[0] & 0x0F)  # skip CSRC list
+        if data[0] & 0x10 and len(data) >= off + 4:  # skip header extension
+            off += 4 + 4 * struct.unpack("!H", data[off + 2 : off + 4])[0]
+        if (data[1] & 0x7F) != 0:  # PCMU only
             return
         pcm = g711.decode(data[off:])
         if self.rx.full():
-            self.rx.get_nowait()                        # drop oldest
+            self.rx.get_nowait()  # drop oldest
         self.rx.put_nowait(pcm)
 
     # --- API ---
@@ -63,9 +64,12 @@ class RtpSession(asyncio.DatagramProtocol):
         async with self._play_lock:
             t0 = loop.time()
             for n, i in enumerate(range(0, len(payload), FRAME_SAMPLES)):
-                chunk = payload[i:i + FRAME_SAMPLES].ljust(FRAME_SAMPLES, bytes([g711.ULAW_SILENCE]))
-                header = struct.pack("!BBHII", 0x80, 0, self._seq & 0xFFFF,
-                                     self._ts & 0xFFFFFFFF, self._ssrc)
+                chunk = payload[i : i + FRAME_SAMPLES].ljust(
+                    FRAME_SAMPLES, bytes([g711.ULAW_SILENCE])
+                )
+                header = struct.pack(
+                    "!BBHII", 0x80, 0, self._seq & 0xFFFF, self._ts & 0xFFFFFFFF, self._ssrc
+                )
                 if self.transport is None:
                     return
                 self.transport.sendto(header + chunk, self.remote)

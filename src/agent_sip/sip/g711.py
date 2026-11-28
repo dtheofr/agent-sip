@@ -1,4 +1,5 @@
 """G.711 u-law (PCMU) codec, pure Python."""
+
 import array
 
 BIAS, CLIP = 0x84, 32635
@@ -20,7 +21,9 @@ def _ulaw2lin(u: int) -> int:
 
 
 _DECODE = [_ulaw2lin(i) for i in range(256)]
-_ENCODE = bytes(_lin2ulaw(s - 65536 if s >= 32768 else s) for s in range(65536))  # index = s & 0xFFFF
+_ENCODE = bytes(
+    _lin2ulaw(s - 65536 if s >= 32768 else s) for s in range(65536)
+)  # index = s & 0xFFFF
 ULAW_SILENCE = 0xFF
 
 

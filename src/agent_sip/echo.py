@@ -1,4 +1,5 @@
 """Echo handler: listen, transcribe, repeat with TTS, until the caller hangs up."""
+
 import logging
 
 from .audio import make_vad, play_interruptible, record_until_silence
@@ -21,7 +22,8 @@ class EchoHandler(CallHandler):
         barged = None
         while call.active:
             pcm, heard = await record_until_silence(
-                call, vad,
+                call,
+                vad,
                 prefix=barged,
                 silence_end=self.audio.silence_end,
                 no_speech_timeout=self.audio.no_speech_timeout,
@@ -29,7 +31,7 @@ class EchoHandler(CallHandler):
             )
             barged = None
             if not heard:
-                continue                      # keep waiting for the caller
+                continue  # keep waiting for the caller
             try:
                 text = await self.stt.transcribe(pcm)
                 log.info("[%s] caller said: %r", tag, text)
@@ -41,6 +43,7 @@ class EchoHandler(CallHandler):
                 continue
             if self.audio.barge_in:
                 barged = await play_interruptible(
-                    call, speech, vad, min_speech=self.audio.barge_in_min_speech)
+                    call, speech, vad, min_speech=self.audio.barge_in_min_speech
+                )
             else:
                 await call.play(speech)

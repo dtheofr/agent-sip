@@ -106,7 +106,9 @@ class Config(unittest.TestCase):
         with tempfile.NamedTemporaryFile("w", suffix=".toml", delete=False) as f:
             f.write('[audio]\nmelody_notes = ["A4", "C5"]\nbeep_freq = 900\n')
         try:
-            c = load_config(f.name, env={"AGENT_SIP_AUDIO_MELODY_GAP": "3", "AGENT_SIP_AUDIO_BEEP": "false"})
+            c = load_config(
+                f.name, env={"AGENT_SIP_AUDIO_MELODY_GAP": "3", "AGENT_SIP_AUDIO_BEEP": "false"}
+            )
             self.assertEqual(c.audio.melody_notes, "A4,C5")
             self.assertEqual(c.audio.beep_freq, 900)
             self.assertEqual(c.audio.melody_gap, 3.0)

@@ -9,6 +9,7 @@ stays at 08:00 local across DST transitions.
 Supported ``repeat`` values: ``none`` (one-shot), ``daily``, ``weekdays``
 (Mon-Fri), ``weekly`` and ``monthly``.
 """
+
 from __future__ import annotations
 
 import calendar

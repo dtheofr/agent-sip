@@ -16,9 +16,14 @@ class Version(unittest.TestCase):
 
     def test_cli_reports_version(self):
         env = {**os.environ, "PYTHONPATH": str(ROOT / "src")}
-        proc = subprocess.run([sys.executable, "-m", "agent_sip", "--version"],
-                              check=False, cwd=ROOT, env=env,
-                              capture_output=True, text=True)
+        proc = subprocess.run(
+            [sys.executable, "-m", "agent_sip", "--version"],
+            check=False,
+            cwd=ROOT,
+            env=env,
+            capture_output=True,
+            text=True,
+        )
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertIn(agent_sip.__version__, proc.stdout)
 

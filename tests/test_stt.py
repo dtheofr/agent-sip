@@ -28,7 +28,9 @@ class Stt(unittest.IsolatedAsyncioTestCase):
     async def test_transcribe(self):
         srv = HTTPServer(("127.0.0.1", 0), Fake)
         threading.Thread(target=srv.serve_forever, daemon=True).start()
-        cfg = SttConfig(base_url=f"http://127.0.0.1:{srv.server_port}/v1", api_key="k", language="en")
+        cfg = SttConfig(
+            base_url=f"http://127.0.0.1:{srv.server_port}/v1", api_key="k", language="en"
+        )
         text = await OpenAITranscriber(cfg).transcribe(array.array("h", [0] * 800))
         srv.shutdown()
         self.assertEqual(text, "hello world")

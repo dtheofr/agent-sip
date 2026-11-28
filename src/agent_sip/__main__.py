@@ -20,8 +20,9 @@ from .tts import OpenAISynthesizer
 
 def build_app(
     cfg: Config, prompt: str
-) -> tuple[AssistantHandler, ReminderStore | None, sqlite3.Connection | None,
-           ReminderScheduler | None]:
+) -> tuple[
+    AssistantHandler, ReminderStore | None, sqlite3.Connection | None, ReminderScheduler | None
+]:
     """Wire up the handler and (when enabled) the reminder store + scheduler.
 
     Returns the handler plus the store, its connection and the scheduler, or
@@ -56,14 +57,19 @@ def build_app(
             )
         return OpenAIChatAgent(cfg.llm, prompt, ToolRegistry(tools))
 
-    handler = AssistantHandler(cfg.audio, OpenAITranscriber(cfg.stt), OpenAISynthesizer(cfg.tts),
-                               make_agent, cfg.llm.greeting)
+    handler = AssistantHandler(
+        cfg.audio,
+        OpenAITranscriber(cfg.stt),
+        OpenAISynthesizer(cfg.tts),
+        make_agent,
+        cfg.llm.greeting,
+    )
     return handler, store, conn, scheduler
 
 
 async def run(args) -> None:
     cfg = load_config(args.config)
-    prompt = load_system_prompt(cfg.llm.system_prompt_file)   # read once at startup
+    prompt = load_system_prompt(cfg.llm.system_prompt_file)  # read once at startup
     handler, _store, conn, scheduler = build_app(cfg, prompt)
     server = SipServer(cfg.sip, handler, cfg.phones)
     if scheduler is not None:
@@ -71,8 +77,10 @@ async def run(args) -> None:
     await server.start()
     if scheduler is not None:
         await scheduler.start()
-    print(f"agent-sip {__version__} ready on {server.local_ip}:{cfg.sip.port}. "
-          "Lift the handset! (Ctrl+C to quit)")
+    print(
+        f"agent-sip {__version__} ready on {server.local_ip}:{cfg.sip.port}. "
+        "Lift the handset! (Ctrl+C to quit)"
+    )
     try:
         await asyncio.Event().wait()
     finally:
@@ -86,12 +94,17 @@ async def run(args) -> None:
 def main() -> None:
     p = argparse.ArgumentParser(prog="agent-sip", description=__doc__)
     p.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
-    p.add_argument("--config", default="config.toml" if os.path.exists("config.toml") else None,
-                   help="TOML config file (default: ./config.toml if present)")
+    p.add_argument(
+        "--config",
+        default="config.toml" if os.path.exists("config.toml") else None,
+        help="TOML config file (default: ./config.toml if present)",
+    )
     p.add_argument("-v", "--verbose", action="store_true")
     args = p.parse_args()
-    logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO,
-                        format="%(asctime)s %(levelname)-7s %(name)s: %(message)s")
+    logging.basicConfig(
+        level=logging.DEBUG if args.verbose else logging.INFO,
+        format="%(asctime)s %(levelname)-7s %(name)s: %(message)s",
+    )
     try:
         asyncio.run(run(args))
     except KeyboardInterrupt:
