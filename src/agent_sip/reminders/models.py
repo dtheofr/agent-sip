@@ -1,4 +1,5 @@
 """The ``Reminder`` dataclass, mirroring the migration-1 schema."""
+
 from __future__ import annotations
 
 import sqlite3

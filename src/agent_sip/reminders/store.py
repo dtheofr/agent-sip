@@ -20,6 +20,7 @@ scheduler settles the occurrence:
 Deleting a reminder is a hard ``DELETE``; finished (``done``/``missed``) rows are
 kept until :meth:`purge_finished` removes them.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -129,8 +130,7 @@ class ReminderStore:
     def _claim_due(self, now: float) -> list[Reminder]:
         def operation() -> list[Reminder]:
             rows = self._conn.execute(
-                f"{_SELECT} WHERE status = 'pending' AND next_try_at <= ?"
-                " ORDER BY next_try_at, id",
+                f"{_SELECT} WHERE status = 'pending' AND next_try_at <= ? ORDER BY next_try_at, id",
                 (int(now),),
             ).fetchall()
             return [Reminder.from_row(row) for row in rows]
@@ -248,9 +248,7 @@ class ReminderStore:
         return await asyncio.to_thread(self._list, status)
 
     async def get(self, reminder_id: int) -> Reminder | None:
-        return await asyncio.to_thread(
-            self._run, lambda: self._row(reminder_id), write=False
-        )
+        return await asyncio.to_thread(self._run, lambda: self._row(reminder_id), write=False)
 
     async def delete(self, reminder_id: int) -> bool:
         """Hard-delete a reminder. Returns ``False`` if it did not exist."""

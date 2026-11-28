@@ -15,7 +15,9 @@ seen = {}
 
 
 def wav24k() -> bytes:
-    pcm = array.array("h", (int(8000 * math.sin(2 * math.pi * 440 * i / 24000)) for i in range(24000)))
+    pcm = array.array(
+        "h", (int(8000 * math.sin(2 * math.pi * 440 * i / 24000)) for i in range(24000))
+    )
     buf = io.BytesIO()
     with wave.open(buf, "wb") as w:
         w.setnchannels(1)
@@ -56,8 +58,12 @@ class Tts(unittest.IsolatedAsyncioTestCase):
     async def test_synthesize(self):
         srv = HTTPServer(("127.0.0.1", 0), Fake)
         threading.Thread(target=srv.serve_forever, daemon=True).start()
-        cfg = TtsConfig(base_url=f"http://127.0.0.1:{srv.server_port}/v1", api_key="k",
-                        voice="v", extra={"speed": 1.5})
+        cfg = TtsConfig(
+            base_url=f"http://127.0.0.1:{srv.server_port}/v1",
+            api_key="k",
+            voice="v",
+            extra={"speed": 1.5},
+        )
         pcm = await OpenAISynthesizer(cfg).synthesize("hello")
         srv.shutdown()
         self.assertEqual(len(pcm), 8000)

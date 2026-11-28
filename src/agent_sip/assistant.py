@@ -1,4 +1,5 @@
 """Assistant handler: listen -> STT -> agent (LLM) -> TTS, one conversation per call."""
+
 import array
 import inspect
 import logging
@@ -15,17 +16,23 @@ log = logging.getLogger(__name__)
 
 
 class AssistantHandler(CallHandler):
-    def __init__(self, audio: AudioConfig, stt: Transcriber, tts: Synthesizer,
-                 agent_factory: Callable[[Call], Agent], greeting: str = "") -> None:
+    def __init__(
+        self,
+        audio: AudioConfig,
+        stt: Transcriber,
+        tts: Synthesizer,
+        agent_factory: Callable[[Call], Agent],
+        greeting: str = "",
+    ) -> None:
         self.audio, self.stt, self.tts = audio, stt, tts
         self.agent_factory, self.greeting = agent_factory, greeting
 
     async def on_call(self, call: Call) -> None:
         tag = call.call_id[:8]
-        agent = self.agent_factory(call)      # fresh history (and tools) for every call
-        vad = make_vad(self.audio)            # stateful: one per call
+        agent = self.agent_factory(call)  # fresh history (and tools) for every call
+        vad = make_vad(self.audio)  # stateful: one per call
         log.info("[%s] assistant session started", tag)
-        barged = None                         # caller audio captured by a barge-in
+        barged = None  # caller audio captured by a barge-in
         opening = call.metadata.get("opening")
         if opening:
             barged = await self._opening(call, agent, vad, opening, tag)
@@ -35,7 +42,8 @@ class AssistantHandler(CallHandler):
             barged = await self._play(call, vad, pcm, tag)
         while call.active:
             pcm, heard = await record_until_silence(
-                call, vad,
+                call,
+                vad,
                 silence_end=self.audio.silence_end,
                 no_speech_timeout=self.audio.no_speech_timeout,
                 max_record=self.audio.max_record,
@@ -61,8 +69,9 @@ class AssistantHandler(CallHandler):
             if reply_pcm is not None:
                 barged = await self._play(call, vad, reply_pcm, tag)
 
-    async def _opening(self, call: Call, agent: Agent, vad, opening: str,
-                       tag: str) -> array.array | None:
+    async def _opening(
+        self, call: Call, agent: Agent, vad, opening: str, tag: str
+    ) -> array.array | None:
         """Speak a scheduler-provided opening, then confirm delivery.
 
         The opening is sent to the LLM as a tagged *user* message so the agent can
@@ -106,8 +115,7 @@ class AssistantHandler(CallHandler):
             log.exception("[%s] TTS failed", tag)
             return None
 
-    async def _play(self, call: Call, vad, pcm: array.array | None,
-                    tag: str) -> array.array | None:
+    async def _play(self, call: Call, vad, pcm: array.array | None, tag: str) -> array.array | None:
         """Play ``pcm``. Returns the caller's audio if they interrupted, else None."""
         if pcm is None:
             return None
@@ -116,7 +124,8 @@ class AssistantHandler(CallHandler):
                 await call.play(pcm)
                 return None
             captured = await play_interruptible(
-                call, pcm, vad, min_speech=self.audio.barge_in_min_speech)
+                call, pcm, vad, min_speech=self.audio.barge_in_min_speech
+            )
             if captured is not None:
                 log.info("[%s] caller interrupted the agent", tag)
             return captured

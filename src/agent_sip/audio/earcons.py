@@ -2,6 +2,7 @@
 
 Stdlib only; audio is 8 kHz mono int16 ``array('h')``.
 """
+
 import array
 import asyncio
 import contextlib
@@ -11,10 +12,10 @@ from collections.abc import AsyncIterator, Sequence
 from functools import lru_cache
 
 SAMPLE_RATE = 8000
-_ATTACK = 0.01   # seconds, linear fade in/out to avoid clicks
+_ATTACK = 0.01  # seconds, linear fade in/out to avoid clicks
 _NOTE_RE = re.compile(r"^([A-G])([#b]?)(-?\d+)$")
 _SEMITONES = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
-_MIN_FREQ, _MAX_FREQ = 98.0, 3136.0   # G2 .. G7
+_MIN_FREQ, _MAX_FREQ = 98.0, 3136.0  # G2 .. G7
 
 
 def _tone(freq: float, dur: float, volume: float) -> array.array:
@@ -46,7 +47,9 @@ def parse_melody(notes: str | Sequence[str]) -> tuple[float | None, ...]:
             continue
         m = _NOTE_RE.match(tok[0].upper() + tok[1:])
         if not m:
-            raise ValueError(f"Invalid melody note {tok!r} (use e.g. A4, F#4, Bb3, or - for a rest)")
+            raise ValueError(
+                f"Invalid melody note {tok!r} (use e.g. A4, F#4, Bb3, or - for a rest)"
+            )
         letter, acc, octave = m.groups()
         semis = _SEMITONES[letter] + {"#": 1, "b": -1, "": 0}[acc]
         freq = 440.0 * 2 ** ((semis + 12 * (int(octave) - 4) - 9) / 12)
@@ -59,18 +62,23 @@ def parse_melody(notes: str | Sequence[str]) -> tuple[float | None, ...]:
 
 
 @lru_cache(maxsize=8)
-def _melody(notes: tuple[float | None, ...], note_dur: float, gap: float,
-            volume: float) -> array.array:
+def _melody(
+    notes: tuple[float | None, ...], note_dur: float, gap: float, volume: float
+) -> array.array:
     out = array.array("h")
     for f in notes:
-        out.extend(array.array("h", bytes(2 * int(SAMPLE_RATE * note_dur))) if f is None
-                   else _tone(f, note_dur, volume))
+        out.extend(
+            array.array("h", bytes(2 * int(SAMPLE_RATE * note_dur)))
+            if f is None
+            else _tone(f, note_dur, volume)
+        )
     out.extend(array.array("h", bytes(2 * int(SAMPLE_RATE * gap))))
     return out
 
 
-def make_melody(notes: str | Sequence[str], note_dur: float = 0.3, gap: float = 2.0,
-                volume: float = 0.25) -> array.array:
+def make_melody(
+    notes: str | Sequence[str], note_dur: float = 0.3, gap: float = 2.0, volume: float = 0.25
+) -> array.array:
     """One repetition of the melody followed by ``gap`` seconds of silence."""
     parsed = parse_melody(notes)
     return _melody(parsed, note_dur, gap, volume)
@@ -78,10 +86,9 @@ def make_melody(notes: str | Sequence[str], note_dur: float = 0.3, gap: float = 
 
 async def _melody_loop(call, cfg) -> None:
     await asyncio.sleep(cfg.melody_delay)
-    pcm = make_melody(cfg.melody_notes, cfg.melody_note_duration, cfg.melody_gap,
-                      cfg.earcon_volume)
+    pcm = make_melody(cfg.melody_notes, cfg.melody_note_duration, cfg.melody_gap, cfg.earcon_volume)
     while call.active:
-        await call.play(pcm)   # the trailing silence is the gap
+        await call.play(pcm)  # the trailing silence is the gap
 
 
 @contextlib.asynccontextmanager

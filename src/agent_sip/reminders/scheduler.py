@@ -19,6 +19,7 @@ second increment. The busy postponement uses
 :meth:`~agent_sip.reminders.store.ReminderStore.set_next_try`, which does not
 count an attempt.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -36,9 +37,9 @@ from .store import ReminderStore
 
 log = logging.getLogger(__name__)
 
-_BUSY_POSTPONE = 30.0       # seconds to wait when the target phone is already in a call
-_SAFETY_TIMEOUT = 60.0      # cap on how long the loop sleeps, in case a wake is missed
-_MAX_ADVANCE = 10_000       # bound on the "skip forward to a future occurrence" loop
+_BUSY_POSTPONE = 30.0  # seconds to wait when the target phone is already in a call
+_SAFETY_TIMEOUT = 60.0  # cap on how long the loop sleeps, in case a wake is missed
+_MAX_ADVANCE = 10_000  # bound on the "skip forward to a future occurrence" loop
 
 
 class ReminderScheduler:
@@ -118,7 +119,7 @@ class ReminderScheduler:
             self._wake.clear()
             for reminder in await self.store.claim_due(self.now()):
                 self._spawn(reminder)
-            await asyncio.sleep(0)   # let deliveries record their attempt
+            await asyncio.sleep(0)  # let deliveries record their attempt
 
     def _on_task_done(self, task: asyncio.Task) -> None:
         if task.cancelled():
@@ -158,26 +159,26 @@ class ReminderScheduler:
                 self._spawn(reminder, late=True)
             else:
                 await self._expire(reminder)
-        await asyncio.sleep(0)   # let recoveries record their attempt
+        await asyncio.sleep(0)  # let recoveries record their attempt
 
     # -- one delivery --------------------------------------------------------
     async def deliver(self, reminder: Reminder, *, late: bool = False) -> None:
         """Ring the reminder's phone once and settle the outcome."""
         try:
             if self._phone_busy(reminder.phone):
-                await self.store.set_next_try(
-                    reminder.id, int(self.now() + _BUSY_POSTPONE)
+                await self.store.set_next_try(reminder.id, int(self.now() + _BUSY_POSTPONE))
+                log.info(
+                    "reminder %s postponed: %s is busy (calls: %s)",
+                    reminder.id,
+                    reminder.phone,
+                    self._describe_calls(reminder.phone),
                 )
-                log.info("reminder %s postponed: %s is busy (calls: %s)", reminder.id,
-                         reminder.phone, self._describe_calls(reminder.phone))
                 return
 
             # Persist the attempt *before* ringing. The same update records an
             # optimistic retry time so a crash/restart backs off instead of looping.
             now = self.now()
-            updated = await self.store.mark_attempt(
-                reminder.id, int(now + self.cfg.retry_interval)
-            )
+            updated = await self.store.mark_attempt(reminder.id, int(now + self.cfg.retry_interval))
             attempts = updated.attempts if updated is not None else 1
 
             event = asyncio.Event()
@@ -207,14 +208,18 @@ class ReminderScheduler:
             self._in_flight.discard(reminder.id)
 
     def _describe_calls(self, phone: str) -> str:
-        return ", ".join(f"{getattr(c, 'call_id', '?')[:8]}/{getattr(c, 'direction', '?')}/{c.state}"
-                         for c in self.server.calls.values() if c.phone == phone)
+        return ", ".join(
+            f"{getattr(c, 'call_id', '?')[:8]}/{getattr(c, 'direction', '?')}/{c.state}"
+            for c in self.server.calls.values()
+            if c.phone == phone
+        )
 
     def _phone_busy(self, phone: str) -> bool:
         if self.server is None:
             return False
-        return any(call.phone == phone and call.state != "ended"
-                   for call in self.server.calls.values())
+        return any(
+            call.phone == phone and call.state != "ended" for call in self.server.calls.values()
+        )
 
     async def _settle_delivered(self, reminder: Reminder) -> None:
         if reminder.repeat == "none":
@@ -230,9 +235,7 @@ class ReminderScheduler:
         # The pre-ring attempt already persisted an optimistic retry time; move it to
         # now + retry_interval without counting another attempt (set_next_try).
         if attempts < self.cfg.retry_attempts:
-            await self.store.set_next_try(
-                reminder.id, int(self.now() + self.cfg.retry_interval)
-            )
+            await self.store.set_next_try(reminder.id, int(self.now() + self.cfg.retry_interval))
             return
         await self._expire(reminder)
 
@@ -277,22 +280,22 @@ class ReminderScheduler:
         current = datetime.fromtimestamp(self.now(), zone).strftime("%H:%M")
         message = reminder.message.replace("\\", "\\\\").replace('"', '\\"')
         if late:
-            timing = (f"It was due at {due} and it is now {current}, so it is late. "
-                      "Mention that briefly.")
+            timing = (
+                f"It was due at {due} and it is now {current}, so it is late. Mention that briefly."
+            )
         else:
             timing = f"Scheduled for {due} (now {current})."
-        return (f'[REMINDER] The user asked to be reminded: "{message}". '
-                f'{timing} Tell them now, briefly.')
+        return (
+            f'[REMINDER] The user asked to be reminded: "{message}". '
+            f"{timing} Tell them now, briefly."
+        )
 
     @staticmethod
-    async def _race(first: asyncio.Event, second: asyncio.Event,
-                    timeout: float | None) -> None:
+    async def _race(first: asyncio.Event, second: asyncio.Event, timeout: float | None) -> None:
         """Wait until either event is set or ``timeout`` elapses."""
         waiters = [asyncio.ensure_future(first.wait()), asyncio.ensure_future(second.wait())]
         try:
-            await asyncio.wait(
-                waiters, timeout=timeout, return_when=asyncio.FIRST_COMPLETED
-            )
+            await asyncio.wait(waiters, timeout=timeout, return_when=asyncio.FIRST_COMPLETED)
         finally:
             for waiter in waiters:
                 waiter.cancel()

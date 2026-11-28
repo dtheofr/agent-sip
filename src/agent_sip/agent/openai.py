@@ -1,4 +1,5 @@
 """Agent backed by any OpenAI-shaped POST {base_url}/chat/completions endpoint (stdlib only)."""
+
 import asyncio
 import json
 import logging
@@ -27,8 +28,9 @@ class OpenAIChatAgent:
 
     MAX_TOOL_ROUNDS = 8
 
-    def __init__(self, cfg: LlmConfig, system_prompt: str = "",
-                 tools: ToolRegistry | None = None) -> None:
+    def __init__(
+        self, cfg: LlmConfig, system_prompt: str = "", tools: ToolRegistry | None = None
+    ) -> None:
         self.cfg = cfg
         self.tools = registry if tools is None else tools
         self.messages: list[dict] = []
@@ -39,12 +41,15 @@ class OpenAIChatAgent:
         payload = {"model": self.cfg.model, "messages": messages}
         if self.tools:
             payload["tools"] = self.tools.specs()
-        payload.update(self.cfg.extra)          # custom params win
+        payload.update(self.cfg.extra)  # custom params win
         headers = {"Content-Type": "application/json"}
         if self.cfg.api_key:
             headers["Authorization"] = f"Bearer {self.cfg.api_key}"
-        req = urllib.request.Request(self.cfg.base_url.rstrip("/") + "/chat/completions",
-                                     json.dumps(payload).encode(), headers)
+        req = urllib.request.Request(
+            self.cfg.base_url.rstrip("/") + "/chat/completions",
+            json.dumps(payload).encode(),
+            headers,
+        )
         try:
             with urllib.request.urlopen(req, timeout=self.cfg.timeout) as resp:
                 data = json.load(resp)
@@ -59,15 +64,20 @@ class OpenAIChatAgent:
             calls = msg.get("tool_calls")
             if not calls:
                 break
-            messages.append({"role": "assistant", "content": msg.get("content"),
-                             "tool_calls": calls})
+            messages.append(
+                {"role": "assistant", "content": msg.get("content"), "tool_calls": calls}
+            )
             for c in calls:
                 fn = c["function"]
                 t0 = time.monotonic()
                 result = await self.tools.call(fn["name"], fn.get("arguments"))
-                log.info("tool %s(%s) in %.0f ms -> %s", fn["name"],
-                         _short(fn.get("arguments") or ""), (time.monotonic() - t0) * 1000,
-                         _short(result))
+                log.info(
+                    "tool %s(%s) in %.0f ms -> %s",
+                    fn["name"],
+                    _short(fn.get("arguments") or ""),
+                    (time.monotonic() - t0) * 1000,
+                    _short(result),
+                )
                 messages.append({"role": "tool", "tool_call_id": c["id"], "content": result})
         else:
             raise RuntimeError("too many tool-call rounds")

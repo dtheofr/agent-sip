@@ -51,13 +51,15 @@ class Vad(unittest.IsolatedAsyncioTestCase):
         self.assertLess(len(pcm), 160 * 120)
 
     async def test_record_no_speech(self):
-        _pcm, heard = await record_until_silence(FakeCall([QUIET] * 5), EnergyVAD(),
-                                                no_speech_timeout=0.05)
+        _pcm, heard = await record_until_silence(
+            FakeCall([QUIET] * 5), EnergyVAD(), no_speech_timeout=0.05
+        )
         self.assertFalse(heard)
 
     async def test_prefix_counts_as_speech(self):
-        pcm, heard = await record_until_silence(FakeCall([QUIET] * 200), EnergyVAD(),
-                                                silence_end=0.05, prefix=LOUD)
+        pcm, heard = await record_until_silence(
+            FakeCall([QUIET] * 200), EnergyVAD(), silence_end=0.05, prefix=LOUD
+        )
         self.assertTrue(heard)
         self.assertGreaterEqual(len(pcm), len(LOUD))
 

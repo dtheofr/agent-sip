@@ -10,9 +10,23 @@ def load_audio(path: str) -> array.array:
     """Load any audio file as 8 kHz mono 16-bit samples (uses ffmpeg when available)."""
     try:
         out = subprocess.run(
-            ["ffmpeg", "-v", "error", "-i", path, "-ar", str(SAMPLE_RATE), "-ac", "1",
-             "-f", "s16le", "-"],
-            capture_output=True, check=True).stdout
+            [
+                "ffmpeg",
+                "-v",
+                "error",
+                "-i",
+                path,
+                "-ar",
+                str(SAMPLE_RATE),
+                "-ac",
+                "1",
+                "-f",
+                "s16le",
+                "-",
+            ],
+            capture_output=True,
+            check=True,
+        ).stdout
         pcm = array.array("h")
         pcm.frombytes(out)
         return pcm
@@ -60,11 +74,28 @@ def resample(pcm: array.array, src: int, dst: int = SAMPLE_RATE) -> array.array:
 def _ffmpeg_decode(data: bytes) -> array.array:
     try:
         out = subprocess.run(
-            ["ffmpeg", "-v", "error", "-i", "pipe:0", "-ar", str(SAMPLE_RATE), "-ac", "1",
-             "-f", "s16le", "-"], input=data, capture_output=True, check=True).stdout
+            [
+                "ffmpeg",
+                "-v",
+                "error",
+                "-i",
+                "pipe:0",
+                "-ar",
+                str(SAMPLE_RATE),
+                "-ac",
+                "1",
+                "-f",
+                "s16le",
+                "-",
+            ],
+            input=data,
+            capture_output=True,
+            check=True,
+        ).stdout
     except FileNotFoundError:
-        raise RuntimeError("Audio format not supported without ffmpeg; "
-                           "ask the TTS for response_format=wav or pcm.") from None
+        raise RuntimeError(
+            "Audio format not supported without ffmpeg; ask the TTS for response_format=wav or pcm."
+        ) from None
     pcm = array.array("h")
     pcm.frombytes(out)
     return pcm
@@ -80,13 +111,19 @@ def decode_audio_bytes(data: bytes, pcm_rate: int = 24000) -> array.array:
                     pcm.frombytes(w.readframes(w.getnframes()))
                     ch = w.getnchannels()
                     if ch > 1:
-                        pcm = array.array("h", (sum(pcm[i:i + ch]) // ch
-                                                for i in range(0, len(pcm) - ch + 1, ch)))
+                        pcm = array.array(
+                            "h",
+                            (sum(pcm[i : i + ch]) // ch for i in range(0, len(pcm) - ch + 1, ch)),
+                        )
                     return resample(pcm, w.getframerate())
         except (wave.Error, EOFError):
             pass  # e.g. streaming header with unknown length
         return _ffmpeg_decode(data)
-    if data[:3] in (b"ID3",) or data[:2] in (b"\xff\xfb", b"\xff\xf3") or data[:4] in (b"OggS", b"fLaC"):
+    if (
+        data[:3] in (b"ID3",)
+        or data[:2] in (b"\xff\xfb", b"\xff\xf3")
+        or data[:4] in (b"OggS", b"fLaC")
+    ):
         return _ffmpeg_decode(data)
     # raw signed 16-bit little-endian mono PCM
     pcm = array.array("h")

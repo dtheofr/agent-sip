@@ -4,6 +4,7 @@ The JSON schema is the OpenAI ``parameters`` object. Handlers take keyword args 
 a string (or JSON-serialisable value); they may be sync or async. Sync handlers run inline,
 so keep them fast or use ``asyncio.to_thread`` inside an async handler.
 """
+
 import inspect
 import json
 from collections.abc import Callable
@@ -22,9 +23,14 @@ class Tool:
     parameters: dict = None  # JSON schema; defaults to no arguments
 
     def spec(self) -> dict:
-        return {"type": "function", "function": {
-            "name": self.name, "description": self.description,
-            "parameters": self.parameters or NO_ARGS}}
+        return {
+            "type": "function",
+            "function": {
+                "name": self.name,
+                "description": self.description,
+                "parameters": self.parameters or NO_ARGS,
+            },
+        }
 
 
 class ToolRegistry:
@@ -64,13 +70,16 @@ registry = ToolRegistry()
 
 def tool(name: str, description: str, parameters: dict | None = None):
     """Decorator: register a function as a tool in the default registry."""
+
     def deco(fn):
         registry.add(Tool(name, description, fn, parameters))
         return fn
+
     return deco
 
 
 # --- built-in tools -------------------------------------------------------------------------
+
 
 @tool("get_current_datetime", "Get the current local date, time and weekday.")
 def get_current_datetime() -> str:

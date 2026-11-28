@@ -24,8 +24,15 @@ class Fake(BaseHTTPRequestHandler):
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         seen.append((self.path, self.headers.get("Authorization"), body))
-        self._send(200, json.dumps({"answer": "42", "results": [
-            {"title": "T", "content": "snippet", "url": "http://u"}]}).encode())
+        self._send(
+            200,
+            json.dumps(
+                {
+                    "answer": "42",
+                    "results": [{"title": "T", "content": "snippet", "url": "http://u"}],
+                }
+            ).encode(),
+        )
 
     def do_GET(self):
         if self.path == "/redir":
@@ -72,20 +79,26 @@ class WebToolsTest(unittest.IsolatedAsyncioTestCase):
         # guard disabled so the loopback fake server is reachable
         cfg = WebToolsConfig(fetch_max_chars=8)
         reg = ToolRegistry(web_tools(cfg, check=lambda u: None))
-        self.assertEqual(await reg.call("fetch_url", {"url": self.base + "/"}),
-                         "Hello\nWo [truncated]")
+        self.assertEqual(
+            await reg.call("fetch_url", {"url": self.base + "/"}), "Hello\nWo [truncated]"
+        )
         self.assertIn("unsupported", await reg.call("fetch_url", {"url": self.base + "/bin"}))
 
     async def test_ssrf_guard(self):
         reg = ToolRegistry(web_tools(WebToolsConfig()))
-        for url in (self.base + "/", "http://192.168.1.1/", "file:///etc/passwd",
-                    "http://localhost/"):
+        for url in (
+            self.base + "/",
+            "http://192.168.1.1/",
+            "file:///etc/passwd",
+            "http://localhost/",
+        ):
             self.assertTrue((await reg.call("fetch_url", {"url": url})).startswith("error:"), url)
 
     async def test_redirect_rechecked(self):
         def check(u):
             if "192.168" in u:
                 raise ValueError("private")
+
         reg = ToolRegistry(web_tools(WebToolsConfig(), check=check))
         out = await reg.call("fetch_url", {"url": self.base + "/redir"})
         self.assertIn("private", out)

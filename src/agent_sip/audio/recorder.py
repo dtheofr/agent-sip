@@ -17,6 +17,7 @@ class FrameSource(Protocol):
 
 class PlaybackSource(FrameSource, Protocol):
     active: bool
+
     async def play(self, pcm: array.array) -> bool: ...
 
 
@@ -41,8 +42,8 @@ async def record_until_silence(
     if prefix is not None and len(prefix):
         pcm.extend(prefix)
         heard = True
-        for i in range(0, len(prefix) - 159, 160):   # warm up VAD state on the prefix
-            vad.is_speech(prefix[i:i + 160])
+        for i in range(0, len(prefix) - 159, 160):  # warm up VAD state on the prefix
+            vad.is_speech(prefix[i : i + 160])
     else:
         source.flush_input()
     start = last_voice = loop.time()
@@ -81,7 +82,7 @@ async def play_interruptible(
     player = asyncio.ensure_future(call.play(pcm))
     need = max(1, round(min_speech / FRAME_SECONDS))
     keep = round(preroll / FRAME_SECONDS)
-    history: list[array.array] = []     # recent frames, for pre-roll
+    history: list[array.array] = []  # recent frames, for pre-roll
     run = 0
     try:
         while not player.done():
@@ -93,7 +94,7 @@ async def play_interruptible(
             if run >= need:
                 player.cancel()
                 captured = array.array("h")
-                for f in history[-(run + keep):]:
+                for f in history[-(run + keep) :]:
                     captured.extend(f)
                 return captured
             if run == 0 and len(history) > keep:

@@ -1,4 +1,5 @@
 """Voice activity detection on 8 kHz mono int16 frames (typically 20 ms RTP frames)."""
+
 import array
 import functools
 import math
@@ -37,8 +38,10 @@ def _load_silero_session(model_path: str):
     import onnxruntime as ort
 
     if not Path(model_path).is_file():
-        raise RuntimeError(f"Silero model not found at {model_path!r}: run `make install`, "
-                           "or set [audio] silero_model / vad = \"energy\"")
+        raise RuntimeError(
+            f"Silero model not found at {model_path!r}: run `make install`, "
+            'or set [audio] silero_model / vad = "energy"'
+        )
     opts = ort.SessionOptions()
     opts.inter_op_num_threads = opts.intra_op_num_threads = 1
     return ort.InferenceSession(model_path, sess_options=opts, providers=["CPUExecutionProvider"])
@@ -74,11 +77,12 @@ class SileroVAD:
         samples = np.frombuffer(frame, dtype=np.int16).astype(np.float32) / 32768.0
         self._buf = np.concatenate((self._buf, samples))
         while len(self._buf) >= self.WINDOW:
-            chunk, self._buf = self._buf[:self.WINDOW], self._buf[self.WINDOW:]
+            chunk, self._buf = self._buf[: self.WINDOW], self._buf[self.WINDOW :]
             x = np.concatenate((self._context, chunk))[None, :]
             out, self._state = self._session.run(
-                None, {"input": x, "state": self._state, "sr": np.array(8000, dtype=np.int64)})
-            self._context = x[0, -self.CONTEXT:]
+                None, {"input": x, "state": self._state, "sr": np.array(8000, dtype=np.int64)}
+            )
+            self._context = x[0, -self.CONTEXT :]
             self.prob = float(out[0][0])
         return self.prob >= self.threshold
 

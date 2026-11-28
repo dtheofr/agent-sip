@@ -20,8 +20,10 @@ class G711(unittest.TestCase):
 
 class Sip(unittest.TestCase):
     def test_parse(self):
-        m = parse(b"INVITE sip:42@h SIP/2.0\r\nVia: a\r\nVia: b\r\nCall-ID: x\r\n"
-                  b"From: <sip:a@b>;tag=t1\r\n\r\nbody")
+        m = parse(
+            b"INVITE sip:42@h SIP/2.0\r\nVia: a\r\nVia: b\r\nCall-ID: x\r\n"
+            b"From: <sip:a@b>;tag=t1\r\n\r\nbody"
+        )
         self.assertEqual((m.method, m.call_id, m.body), ("INVITE", "x", "body"))
         self.assertEqual(m.headers["via"], ["a", "b"])
         self.assertEqual(header_tag(m.header("from")), "t1")
@@ -34,8 +36,10 @@ class Sip(unittest.TestCase):
 class Config(unittest.TestCase):
     def test_toml_and_env(self):
         with tempfile.NamedTemporaryFile("w", suffix=".toml", delete=False) as f:
-            f.write("[sip]\nport = 5070\n[stt]\nextra = { temperature = 0.2 }\n"
-                    '[[phones]]\nname = "a"\nip = "1.1.1.1"\n[[phones]]\nname = "b"\nip = "2.2.2.2"\n')
+            f.write(
+                "[sip]\nport = 5070\n[stt]\nextra = { temperature = 0.2 }\n"
+                '[[phones]]\nname = "a"\nip = "1.1.1.1"\n[[phones]]\nname = "b"\nip = "2.2.2.2"\n'
+            )
         try:
             cfg = load_config(f.name, env={"AGENT_SIP_SIP_LOCAL_IP": "9.9.9.9"})
         finally:

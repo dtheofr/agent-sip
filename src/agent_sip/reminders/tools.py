@@ -12,6 +12,7 @@ configured timezone (empty = system local) and stored as UTC epoch seconds.
 The optional ``on_change`` callback fires after a successful create/update/delete. The
 application wires it to wake the scheduler; the tools never touch the scheduler directly.
 """
+
 from __future__ import annotations
 
 import os
@@ -31,23 +32,35 @@ _CREATE_PARAMS = {
     "type": "object",
     "properties": {
         "message": {"type": "string", "description": "What to remind the user about."},
-        "when": {"type": "string",
-                 "description": "Absolute local ISO 8601 datetime, e.g. 2025-06-01T08:30."},
-        "repeat": {"type": "string", "enum": list(REPEATS),
-                   "description": "Recurrence; defaults to none."},
-        "until": {"type": "string",
-                  "description": "Optional local ISO 8601 end of the recurrence."},
-        "phone": {"type": "string",
-                  "description": "Target phone name; defaults to the current call's phone."},
+        "when": {
+            "type": "string",
+            "description": "Absolute local ISO 8601 datetime, e.g. 2025-06-01T08:30.",
+        },
+        "repeat": {
+            "type": "string",
+            "enum": list(REPEATS),
+            "description": "Recurrence; defaults to none.",
+        },
+        "until": {
+            "type": "string",
+            "description": "Optional local ISO 8601 end of the recurrence.",
+        },
+        "phone": {
+            "type": "string",
+            "description": "Target phone name; defaults to the current call's phone.",
+        },
     },
     "required": ["message", "when"],
 }
 
 _LIST_PARAMS = {
     "type": "object",
-    "properties": {"include_past": {
-        "type": "boolean",
-        "description": "Also show finished (done/missed) reminders, not just pending ones."}},
+    "properties": {
+        "include_past": {
+            "type": "boolean",
+            "description": "Also show finished (done/missed) reminders, not just pending ones.",
+        }
+    },
 }
 
 _DELETE_PARAMS = {
@@ -61,12 +74,16 @@ _UPDATE_PARAMS = {
     "properties": {
         "id": {"type": "integer", "description": "Reminder id to update."},
         "message": {"type": "string", "description": "New reminder text."},
-        "when": {"type": "string",
-                 "description": "New absolute local ISO 8601 datetime, e.g. 2025-06-01T08:30."},
-        "repeat": {"type": "string", "enum": list(REPEATS),
-                   "description": "New recurrence; use none to stop repeating."},
-        "until": {"type": "string",
-                  "description": "New local ISO 8601 end of the recurrence."},
+        "when": {
+            "type": "string",
+            "description": "New absolute local ISO 8601 datetime, e.g. 2025-06-01T08:30.",
+        },
+        "repeat": {
+            "type": "string",
+            "enum": list(REPEATS),
+            "description": "New recurrence; use none to stop repeating.",
+        },
+        "until": {"type": "string", "description": "New local ISO 8601 end of the recurrence."},
     },
     "required": ["id"],
 }
@@ -87,7 +104,7 @@ def _local_iana() -> str:
         return ""
     parts = resolved.parts
     if "zoneinfo" in parts:
-        candidate = "/".join(parts[parts.index("zoneinfo") + 1:])
+        candidate = "/".join(parts[parts.index("zoneinfo") + 1 :])
         try:
             zoneinfo.ZoneInfo(candidate)
             return candidate
@@ -111,9 +128,7 @@ def _parse_local(value: str, zone: tzinfo) -> int:
     try:
         moment = datetime.fromisoformat(value)
     except (TypeError, ValueError) as e:
-        raise ValueError(
-            f"invalid datetime {value!r}; use ISO 8601 like 2025-06-01T08:30"
-        ) from e
+        raise ValueError(f"invalid datetime {value!r}; use ISO 8601 like 2025-06-01T08:30") from e
     if moment.tzinfo is None:
         moment = moment.replace(tzinfo=zone)
     return int(moment.timestamp())
@@ -228,10 +243,7 @@ def reminder_tools(
         if repeat is not None and repeat not in REPEATS:
             raise ValueError(f"unknown repeat {repeat!r}; use one of {', '.join(REPEATS)}")
         if when is None and reminder.status != "pending":
-            return (
-                f"error: reminder {id} is {reminder.status}; pass a future when"
-                " to re-arm it"
-            )
+            return f"error: reminder {id} is {reminder.status}; pass a future when to re-arm it"
 
         # Times on an existing reminder are interpreted in its own zone, not the
         # current config's: the zone was fixed when the reminder was created.
