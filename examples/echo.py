@@ -1,12 +1,17 @@
-"""Echo handler: listen, transcribe, repeat with TTS, until the caller hangs up."""
+"""Echo handler: listen, transcribe, repeat with TTS, until the caller hangs up.
+
+Reference example, not wired into the CLI: an ``agent_sip.sip.CallHandler`` that only
+chains STT and TTS. Pass an ``EchoHandler`` to ``SipServer`` instead of the assistant
+handler (needs ``agent_sip`` importable: ``PYTHONPATH=src`` or the package installed).
+"""
 
 import logging
 
-from .audio import make_vad, play_interruptible, record_until_silence
-from .config import AudioConfig
-from .sip import Call, CallHandler
-from .stt import Transcriber
-from .tts import Synthesizer
+from agent_sip.audio import make_vad, play_interruptible, record_until_silence
+from agent_sip.config import AudioConfig
+from agent_sip.sip import Call, CallHandler
+from agent_sip.stt import Transcriber
+from agent_sip.tts import Synthesizer
 
 log = logging.getLogger(__name__)
 

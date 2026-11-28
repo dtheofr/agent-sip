@@ -18,12 +18,12 @@ SIP feature completeness.
   voice), so any compatible server works.
 - `reminders/`, `db/`: reminder store + scheduler on SQLite
   (see `.claude/rules/reminders-db.md`).
-- `assistant.py`: the call loop (listen → STT → agent → TTS). `echo.py`: STT → TTS
-  reference handler.
+- `assistant.py`: the call loop (listen → STT → agent → TTS).
 - `__main__.py`: CLI and wiring only (`build_app`).
 - `config.py`: dataclasses; defaults < TOML < env `AGENT_SIP_<PATH>_<KEY>`.
 - `prompts/system.md`: system prompt. Output is spoken: plain text, no markdown.
 - `examples/poc_sip.py`: original single-file proof of concept, reference only.
+  `examples/echo.py`: STT → TTS reference handler.
 
 ## Invariants
 - Audio is always 8 kHz mono int16 `array('h')`; 20 ms = 160 samples.
