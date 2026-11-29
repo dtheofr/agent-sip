@@ -10,8 +10,8 @@ import urllib.request
 from html.parser import HTMLParser
 
 from .. import __version__
-from .._http import post_json
 from ..config import WebToolsConfig
+from ..http_utils import post_json
 from .tools import Tool
 
 UA = f"Mozilla/5.0 (compatible; agent-sip/{__version__})"

@@ -4,9 +4,9 @@ import array
 import asyncio
 import json
 
-from .._http import post
 from ..audio import decode_audio_bytes
 from ..config import TtsConfig
+from ..http_utils import post
 
 
 class OpenAISynthesizer:

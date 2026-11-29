@@ -6,8 +6,8 @@ import io
 import json
 import wave
 
-from .._http import post_multipart
 from ..config import SttConfig
+from ..http_utils import post_multipart
 
 
 def pcm_to_wav(pcm: array.array, sample_rate: int) -> bytes:

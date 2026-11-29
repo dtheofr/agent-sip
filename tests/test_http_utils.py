@@ -3,7 +3,7 @@ import threading
 import unittest
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
-from agent_sip import _http
+from agent_sip import http_utils
 
 SSE = (
     b": comment\n\n"
@@ -64,7 +64,7 @@ class HttpTest(unittest.TestCase):
         return {k.lower(): v for k, v in seen[-1][1].items()}
 
     def test_post_json(self):
-        out = _http.post_json(
+        out = http_utils.post_json(
             self.base + "/json", {"a": [1, 2]}, timeout=5, label="LLM", api_key="k"
         )
         self.assertEqual(out, {"echo": {"a": [1, 2]}})
@@ -73,16 +73,16 @@ class HttpTest(unittest.TestCase):
         self.assertEqual(h["authorization"], "Bearer k")
 
     def test_no_api_key_no_auth_header(self):
-        _http.post_json(self.base + "/json", {}, timeout=5, label="LLM")
+        http_utils.post_json(self.base + "/json", {}, timeout=5, label="LLM")
         self.assertNotIn("authorization", self.headers())
 
     def test_post_raw(self):
-        out = _http.post(self.base + "/raw", b"{}", "application/json", timeout=5, label="TTS")
+        out = http_utils.post(self.base + "/raw", b"{}", "application/json", timeout=5, label="TTS")
         self.assertEqual(out, b"\x00\x01raw")
 
     def test_post_multipart(self):
         fields = {"model": "m", "language": "fr"}
-        out = _http.post_multipart(
+        out = http_utils.post_multipart(
             self.base + "/form", fields, "a.wav", b"RIFFdata", "audio/wav", timeout=5, label="STT"
         )
         self.assertEqual(out, {"text": "ok"})
@@ -99,12 +99,12 @@ class HttpTest(unittest.TestCase):
 
     def test_http_error(self):
         with self.assertRaises(RuntimeError) as cm:
-            _http.post_json(self.base + "/fail", {}, timeout=5, label="LLM")
+            http_utils.post_json(self.base + "/fail", {}, timeout=5, label="LLM")
         self.assertEqual(str(cm.exception), f"LLM HTTP 500: {b'x' * 200!r}")
 
     def test_stream_sse(self):
         events = list(
-            _http.stream_sse(self.base + "/sse", {"stream": True}, timeout=5, label="LLM")
+            http_utils.stream_sse(self.base + "/sse", {"stream": True}, timeout=5, label="LLM")
         )
         self.assertEqual(events, ["one", "two\nlines", '{"k": 1}'])
         h = self.headers()
@@ -112,16 +112,16 @@ class HttpTest(unittest.TestCase):
         self.assertEqual(json.loads(seen[-1][2]), {"stream": True})
 
     def test_stream_sse_eof_without_blank_line(self):
-        events = list(_http.stream_sse(self.base + "/sse-eof", {}, timeout=5, label="LLM"))
+        events = list(http_utils.stream_sse(self.base + "/sse-eof", {}, timeout=5, label="LLM"))
         self.assertEqual(events, ["last"])
 
     def test_stream_sse_closed_early(self):
-        gen = _http.stream_sse(self.base + "/sse", {}, timeout=5, label="LLM")
+        gen = http_utils.stream_sse(self.base + "/sse", {}, timeout=5, label="LLM")
         self.assertEqual(next(gen), "one")
         gen.close()  # must release the connection without error
 
     def test_stream_sse_http_error(self):
-        gen = _http.stream_sse(self.base + "/fail", {}, timeout=5, label="LLM")
+        gen = http_utils.stream_sse(self.base + "/fail", {}, timeout=5, label="LLM")
         with self.assertRaisesRegex(RuntimeError, r"^LLM HTTP 500: "):
             next(gen)
 

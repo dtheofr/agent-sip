@@ -5,8 +5,8 @@ import logging
 import time
 from pathlib import Path
 
-from .._http import post_json
 from ..config import LlmConfig
+from ..http_utils import post_json
 from .tools import ToolRegistry, registry
 
 log = logging.getLogger(__name__)
