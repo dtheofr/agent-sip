@@ -4,7 +4,7 @@ import array
 import functools
 import math
 from pathlib import Path
-from typing import Protocol
+from typing import Any, Protocol, cast
 
 
 class VAD(Protocol):
@@ -79,8 +79,13 @@ class SileroVAD:
         while len(self._buf) >= self.WINDOW:
             chunk, self._buf = self._buf[: self.WINDOW], self._buf[self.WINDOW :]
             x = np.concatenate((self._context, chunk))[None, :]
-            out, self._state = self._session.run(
-                None, {"input": x, "state": self._state, "sr": np.array(8000, dtype=np.int64)}
+            # onnxruntime types outputs as a union including SparseTensor (not indexable);
+            # Silero returns two dense ndarrays.
+            out, self._state = cast(
+                "list[Any]",
+                self._session.run(
+                    None, {"input": x, "state": self._state, "sr": np.array(8000, dtype=np.int64)}
+                ),
             )
             self._context = x[0, -self.CONTEXT :]
             self.prob = float(out[0][0])
