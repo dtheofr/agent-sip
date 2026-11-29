@@ -48,6 +48,7 @@ reviews or merges a PR Claude opened, or writes `@claude` on any PR (a merge sta
 next step of the issue). Nobody else can trigger it; the
 `no-claude` label opts an issue out. That run has no human in the loop: when it must wait,
 it comments and stops, and the next maintainer reply resumes it from the issue.
+Each run reacts on what started it: 👀 while it runs, then 👍 (success) or 👎 (failure).
 Its instructions are the `issue-workflow` skill (`.claude/skills/issue-workflow/`).
 1. A GitHub issue is the unit of work. The maintainer writes it (often one line), or
    Claude opens one for a bug or follow-up it finds but does not fix now.
