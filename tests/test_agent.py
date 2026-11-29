@@ -91,6 +91,14 @@ class AgentTest(unittest.IsolatedAsyncioTestCase):
             body["messages"][-1], {"role": "tool", "tool_call_id": "c1", "content": "YO"}
         )
 
+    def test_registry_iterates_tools_in_order(self):
+        from agent_sip.agent import Tool, ToolRegistry
+
+        a, b = Tool("a", "d", lambda: "x"), Tool("b", "d", lambda: "y")
+        reg = ToolRegistry([a, b])
+        self.assertEqual(list(reg), [a, b])
+        self.assertEqual(list(ToolRegistry()), [])
+
     async def test_builtin_datetime(self):
         from agent_sip.agent import registry
 

@@ -18,7 +18,8 @@ scheduler settles the occurrence:
   and ``attempts`` reset.
 
 Deleting a reminder is a hard ``DELETE``; finished (``done``/``missed``) rows are
-kept until :meth:`purge_finished` removes them.
+kept until :meth:`purge_finished` removes them. The schema also allows ``cancelled``,
+but nothing produces it today: cancelling a reminder deletes it.
 """
 
 from __future__ import annotations
@@ -278,8 +279,9 @@ class ReminderStore:
     ) -> Reminder | None:
         """Increment the attempt counter; optionally move ``next_try_at``.
 
-        ``next_try_at=None`` leaves the current schedule in place (used right
-        before ringing). Passing a time records the retry delay.
+        The scheduler calls this right before ringing, with ``next_try_at`` set to an
+        optimistic retry time (``now + retry_interval``) so a crash or restart backs off
+        instead of looping. ``next_try_at=None`` leaves the current schedule in place.
         """
         return await asyncio.to_thread(self._mark_attempt, reminder_id, next_try_at)
 
@@ -322,6 +324,6 @@ class ReminderStore:
 
         A row is old when its ``next_try_at`` is before ``now - keep_days``
         (``now`` defaults to the current time, overridable for tests). Pending
-        and cancelled reminders are never touched. Returns the number deleted.
+        and ``cancelled`` (not produced today) reminders are never touched. Returns the number deleted.
         """
         return await asyncio.to_thread(self._purge_finished, keep_days, now)

@@ -34,7 +34,7 @@ def build_app(
     The scheduler needs a :class:`SipServer`, which in turn needs this handler, so the
     server is attached later with :meth:`ReminderScheduler.set_server`.
     """
-    base_tools = list(registry._tools.values()) + web_tools(cfg.tools.web)
+    base_tools = list(registry) + web_tools(cfg.tools.web)
     conn: sqlite3.Connection | None = None
     store: ReminderStore | None = None
     scheduler: ReminderScheduler | None = None

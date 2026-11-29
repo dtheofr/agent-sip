@@ -7,7 +7,7 @@ so keep them fast or use ``asyncio.to_thread`` inside an async handler.
 
 import inspect
 import json
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
@@ -45,6 +45,10 @@ class ToolRegistry:
 
     def specs(self) -> list[dict]:
         return [t.spec() for t in self._tools.values()]
+
+    def __iter__(self) -> Iterator[Tool]:
+        """Iterate over the registered tools, in registration order."""
+        return iter(self._tools.values())
 
     def __bool__(self) -> bool:
         return bool(self._tools)

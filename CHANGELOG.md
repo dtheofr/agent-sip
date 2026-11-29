@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The echo demo handler moved from `agent_sip.echo` to `examples/echo.py`; it is no
+  longer part of the installed package.
+
+### Removed
+
+- The unused `stt` optional extra (`faster-whisper`), which nothing imported.
+
 ## [0.9.0] - 2026-11-27
 
 ### Added

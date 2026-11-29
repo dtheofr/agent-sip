@@ -25,9 +25,8 @@ from typing import Any
 
 from ..agent.tools import Tool
 from ..config import PhoneConfig
+from .recurrence import REPEATS
 from .store import ReminderStore
-
-REPEATS = ("none", "daily", "weekdays", "weekly", "monthly")
 
 _CREATE_PARAMS = {
     "type": "object",
