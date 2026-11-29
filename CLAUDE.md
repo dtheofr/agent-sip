@@ -44,7 +44,8 @@ SIP feature completeness.
 Work runs autonomously; the maintainer's checkpoint is the PR review.
 `.github/workflows/claude.yml` starts Claude (GitHub Actions) when the maintainer opens an
 issue (forms in `.github/ISSUE_TEMPLATE/`, or a blank one-liner), replies on an open issue,
-reviews a PR Claude opened, or writes `@claude` on any PR. Nobody else can trigger it; the
+reviews or merges a PR Claude opened, or writes `@claude` on any PR (a merge starts the
+next step of the issue). Nobody else can trigger it; the
 `no-claude` label opts an issue out. That run has no human in the loop: when it must wait,
 it comments and stops, and the next maintainer reply resumes it from the issue.
 Its instructions are the `issue-workflow` skill (`.claude/skills/issue-workflow/`).
