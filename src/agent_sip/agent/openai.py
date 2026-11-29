@@ -1,14 +1,12 @@
 """Agent backed by any OpenAI-shaped POST {base_url}/chat/completions endpoint (stdlib only)."""
 
 import asyncio
-import json
 import logging
 import time
-import urllib.error
-import urllib.request
 from pathlib import Path
 
 from ..config import LlmConfig
+from ..http_utils import post_json
 from .tools import ToolRegistry, registry
 
 log = logging.getLogger(__name__)
@@ -42,19 +40,13 @@ class OpenAIChatAgent:
         if self.tools:
             payload["tools"] = self.tools.specs()
         payload.update(self.cfg.extra)  # custom params win
-        headers = {"Content-Type": "application/json"}
-        if self.cfg.api_key:
-            headers["Authorization"] = f"Bearer {self.cfg.api_key}"
-        req = urllib.request.Request(
+        data = post_json(
             self.cfg.base_url.rstrip("/") + "/chat/completions",
-            json.dumps(payload).encode(),
-            headers,
+            payload,
+            timeout=self.cfg.timeout,
+            label="LLM",
+            api_key=self.cfg.api_key,
         )
-        try:
-            with urllib.request.urlopen(req, timeout=self.cfg.timeout) as resp:
-                data = json.load(resp)
-        except urllib.error.HTTPError as e:
-            raise RuntimeError(f"LLM HTTP {e.code}: {e.read()[:200]!r}") from e
         return data["choices"][0]["message"]
 
     async def respond(self, text: str) -> str:
