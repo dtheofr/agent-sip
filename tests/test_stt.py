@@ -33,6 +33,7 @@ class Stt(unittest.IsolatedAsyncioTestCase):
         )
         text = await OpenAITranscriber(cfg).transcribe(array.array("h", [0] * 800))
         srv.shutdown()
+        srv.server_close()
         self.assertEqual(text, "hello world")
         self.assertEqual(seen["path"], "/v1/audio/transcriptions")
         self.assertEqual(seen["auth"], "Bearer k")

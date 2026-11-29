@@ -28,6 +28,7 @@ class AgentTest(unittest.IsolatedAsyncioTestCase):
     async def test_chat(self):
         srv = HTTPServer(("127.0.0.1", 0), Fake)
         threading.Thread(target=srv.serve_forever, daemon=True).start()
+        self.addCleanup(srv.server_close)
         self.addCleanup(srv.shutdown)
         cfg = LlmConfig(
             base_url=f"http://127.0.0.1:{srv.server_port}/api/v1",
@@ -79,6 +80,7 @@ class AgentTest(unittest.IsolatedAsyncioTestCase):
 
         srv = HTTPServer(("127.0.0.1", 0), H)
         threading.Thread(target=srv.serve_forever, daemon=True).start()
+        self.addCleanup(srv.server_close)
         self.addCleanup(srv.shutdown)
         reg = ToolRegistry([Tool("echo", "d", lambda x: x.upper())])
         agent = OpenAIChatAgent(
