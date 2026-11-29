@@ -26,7 +26,7 @@ class Reminder:
     attempts: int = 0
     next_try_at: int = 0
     created_at: int = 0
-    id: int | None = None
+    id: int = 0  # always set from the row (INTEGER PRIMARY KEY)
 
     @classmethod
     def from_row(cls, row: sqlite3.Row) -> Reminder:

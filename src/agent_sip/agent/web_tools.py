@@ -47,7 +47,7 @@ def check_public_url(url: str) -> None:
     except socket.gaierror as e:
         raise ValueError(f"cannot resolve {u.hostname}") from e
     for info in infos:
-        ip = ipaddress.ip_address(info[4][0].split("%")[0])
+        ip = ipaddress.ip_address(str(info[4][0]).split("%")[0])
         if not ip.is_global:
             raise ValueError("private or local addresses are not allowed")
 

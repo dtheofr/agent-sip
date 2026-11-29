@@ -2,6 +2,7 @@ import asyncio
 import os
 import tempfile
 import unittest
+from typing import Any
 
 from agent_sip.audio.earcons import make_beep, make_melody, parse_melody, thinking
 from agent_sip.config import AudioConfig, load_config
@@ -31,7 +32,7 @@ class FakeCall:
 
 class Parse(unittest.TestCase):
     def test_notes(self):
-        f = parse_melody("A4, a5,C4,F#4,Bb3,-,r")
+        f: tuple[Any, ...] = parse_melody("A4, a5,C4,F#4,Bb3,-,r")  # rests are None
         self.assertAlmostEqual(f[0], 440)
         self.assertAlmostEqual(f[1], 880)
         self.assertAlmostEqual(f[2], 261.63, places=1)

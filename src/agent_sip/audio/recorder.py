@@ -16,7 +16,8 @@ class FrameSource(Protocol):
 
 
 class PlaybackSource(FrameSource, Protocol):
-    active: bool
+    @property
+    def active(self) -> bool: ...
 
     async def play(self, pcm: array.array) -> bool: ...
 

@@ -11,9 +11,11 @@ import json
 import tempfile
 import threading
 import unittest
+from collections.abc import Awaitable, Callable
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
+from typing import Any
 from zoneinfo import ZoneInfo
 
 from agent_sip.agent import OpenAIChatAgent, ToolRegistry
@@ -59,7 +61,7 @@ class FakeServer:
     def __init__(self) -> None:
         self.calls: dict[int, FakeCall] = {}
         self.originated: list[FakeCall] = []
-        self.on_originate = None
+        self.on_originate: Callable[[FakeCall], Awaitable[None]] | None = None
 
     async def originate(self, phone: str, metadata: dict | None = None) -> FakeCall:
         call = FakeCall(phone, metadata)
@@ -385,6 +387,8 @@ class FakeSynth:
 
 
 class FakeAgent:
+    tools: ToolRegistry  # set by the tests that need it
+
     def __init__(self, replies=(), fail: bool = False) -> None:
         self.replies = list(replies)
         self.fail = fail
@@ -471,7 +475,7 @@ class OpeningHandlerTest(unittest.IsolatedAsyncioTestCase):
             delivered.set()
 
         agent = FakeAgent(replies=["On it."])
-        call = HandlerCall(metadata=opening_metadata(on_done=on_done), end_after_plays=1)
+        call: Any = HandlerCall(metadata=opening_metadata(on_done=on_done), end_after_plays=1)
         await asyncio.wait_for(self.handler(agent).on_call(call), 2)
 
         self.assertEqual(agent.calls[0], call.metadata["opening"])
@@ -503,7 +507,7 @@ class OpeningHandlerTest(unittest.IsolatedAsyncioTestCase):
         agent = OpenAIChatAgent(
             LlmConfig(base_url=f"http://127.0.0.1:{srv.server_port}"), system_prompt="sys"
         )
-        call = HandlerCall(metadata=opening_metadata(), end_after_plays=1)
+        call: Any = HandlerCall(metadata=opening_metadata(), end_after_plays=1)
         await asyncio.wait_for(self.handler(agent).on_call(call), 3)
 
         opening = call.metadata["opening"]
@@ -517,7 +521,7 @@ class OpeningHandlerTest(unittest.IsolatedAsyncioTestCase):
             delivered.set()
 
         agent = FakeAgent(fail=True)
-        call = HandlerCall(metadata=opening_metadata(on_done=on_done), end_after_plays=1)
+        call: Any = HandlerCall(metadata=opening_metadata(on_done=on_done), end_after_plays=1)
         await asyncio.wait_for(self.handler(agent).on_call(call), 2)
 
         self.assertEqual(self.synth.texts, ["call the dentist"])
@@ -528,7 +532,7 @@ class OpeningHandlerTest(unittest.IsolatedAsyncioTestCase):
             raise RuntimeError("callback boom")
 
         agent = FakeAgent(replies=["ok"])
-        call = HandlerCall(metadata=opening_metadata(on_done=on_done), end_after_plays=1)
+        call: Any = HandlerCall(metadata=opening_metadata(on_done=on_done), end_after_plays=1)
         await asyncio.wait_for(self.handler(agent).on_call(call), 2)
         self.assertEqual(self.synth.texts, ["ok"])
 
@@ -539,7 +543,7 @@ class OpeningHandlerTest(unittest.IsolatedAsyncioTestCase):
         agent = FakeAgent(replies=["Opening reply", "Second reply"])
         agent.tools = ToolRegistry(tools)
         frames = [array.array("h", [20000] * 160) for _ in range(3)]
-        call = HandlerCall(metadata=opening_metadata(), frames=frames, end_after_plays=2)
+        call: Any = HandlerCall(metadata=opening_metadata(), frames=frames, end_after_plays=2)
         handler = self.handler(agent, FakeTranscriber(["thanks"]))
         await asyncio.wait_for(handler.on_call(call), 2)
 

@@ -10,9 +10,10 @@ Requires Python ≥ 3.11 and `make`.
 
 ```sh
 make install   # create .venv, install the project with dev + VAD extras, fetch the Silero model
-make check     # lint + tests: run before every commit
+make check     # lint + type check + tests: run before every commit
 make test      # unit tests plus a loopback SIP call (no install needed: PYTHONPATH=src)
 make lint      # ruff, line length 100
+make typecheck # pyright, basic mode
 make fmt       # auto-fix and format
 make cov       # coverage report
 make run       # copy config.example.toml to config.toml and start the server
@@ -24,7 +25,7 @@ real credentials.
 ## Before you open a pull request
 
 - `make test` passes.
-- `make lint` is clean.
+- `make lint` and `make typecheck` are clean.
 - New behavior is covered by tests where practical (the suite already exercises the SIP
   loopback path end to end).
 - User-visible changes are added to `CHANGELOG.md` under `## [Unreleased]`.

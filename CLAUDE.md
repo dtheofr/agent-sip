@@ -5,8 +5,8 @@ phone behind a Linksys ATA on the LAN. Favour simplicity and LAN robustness over
 SIP feature completeness.
 
 ## Commands
-- `make check` (lint + tests): run before saying "done". Never skip or weaken a test.
-- `make test` · `make lint` · `make fmt` · `make cov` · `make run`
+- `make check` (lint + typecheck + tests): run before saying "done". Never skip or weaken a test.
+- `make test` · `make lint` · `make typecheck` · `make fmt` · `make cov` · `make run`
 - One test: `PYTHONPATH=src python -m unittest tests.test_call_flow -v`
 - Tests are stdlib-only (`PYTHONPATH=src`) and include a loopback SIP call.
 
