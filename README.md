@@ -76,7 +76,31 @@ class MyHandler(CallHandler):
 hung up when it returns. `SipServer.originate("name")` rings a phone declared in `[[phones]]` (not exposed in the CLI).
 Incoming calls from a declared phone's IP get `call.phone = "name"`.
 
-Limitations: UDP only, no auth/registration, PCMU only, no 200-OK retransmission timers.
+Limitations: UDP only, no auth/registration, PCMU only, no 200-OK retransmission timers
+(see [Roadmap](#roadmap)).
+
+## Roadmap
+
+Ordered by expected value. Nothing here is scheduled: a topic starts when an issue is
+opened for it, and that issue carries the plan and the PR checklist.
+
+- **Latency.** Measure first: log `stt_ms`, `llm_ttft_ms`, `tts_ms` and `first_audio_ms`
+  per turn, and add a `make simulate` that plays a WAV through the real STT, LLM and TTS.
+  Then stream chat completions (SSE, via `_http.stream_sse`), cut the reply into sentences
+  and synthesise them one by one into a queue, so playback starts while the rest is still
+  being generated. Optionally, a local STT (faster-whisper) as an optional extra.
+- **SIP robustness.** Retransmit the 200 OK on T1/T2 timers until the ACK arrives
+  (RFC 3261 §13.3.1.4). DTMF (RFC 2833 `telephone-event`, exposed as `Call.dtmf`), which
+  unlocks keypad features. Symmetric RTP latching on the actual packet source. A loopback
+  harness that drops and duplicates packets. REGISTER and authentication are not planned
+  while the phone sits behind an ATA on the LAN.
+- **Sessions and memory.** Bound the per-call LLM history (sliding window) first. Then a
+  `sessions` table (new migration): resume the conversation if the phone calls back within
+  a few minutes, otherwise keep an LLM-written summary from the last call. A `forget` tool
+  to clear it.
+- **Small debt.** Close the DNS-rebinding window in `fetch_url` (connect to the checked IP
+  and send the `Host` header), and move the SIP settings out of `agent_sip.config` so the
+  `sip` package stays extractable.
 
 ## Contributing
 
