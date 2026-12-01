@@ -50,6 +50,9 @@ state from the thread.
      French body filled from `.github/pull_request_template.md`, `Closes #<N>` on the last
      PR of the issue and `Part of #<N>` on the others. The phone line is
      `NON FAIT, à vérifier : …`.
+   - Turn on auto-merge: `gh pr merge --auto --squash <PR>`. The `main` ruleset holds the
+     merge until the maintainer approves and CI is green; the merge then starts step 5.
+     If it fails, say so in the issue comment below and carry on.
    - Comment the PR link on the issue. Tick the checklist only when the PR is merged.
 3. **Maintainer reply on an issue waiting on a question**: act on the answer (back to step
    1 or 2). If the reply only asks a question, answer it in a comment.
@@ -67,7 +70,8 @@ state from the thread.
 
 ## Never
 
-- Merge, approve or close a PR, or push to `main`.
+- Merge, approve or close a PR, or push to `main`. Turning on auto-merge for a PR you
+  just opened (step 2) is the only merge command you run.
 - Bump `__version__` or edit `release.yml`, unless the issue explicitly asks for a release
   (then follow "Versioning and release").
 - Read `config.toml`, `.env` or `data/`.

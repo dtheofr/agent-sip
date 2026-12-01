@@ -59,6 +59,8 @@ Its instructions are the `issue-workflow` skill (`.claude/skills/issue-workflow/
    PRs merge, and put `Closes #N` on the last PR only (`Part of #N` on the others).
    The issue, not session memory, is where the next session picks up.
 4. The PR review is the gate: address review comments, never merge your own PR.
+   Claude turns on auto-merge (squash) when it opens a PR; the `main` ruleset (one
+   approval, green CI, resolved threads) holds it until the maintainer approves.
 5. Releases follow "Versioning and release" below.
 
 Ask first (comment on the issue and wait) when the change:
