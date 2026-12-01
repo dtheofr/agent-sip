@@ -42,10 +42,12 @@ jobs:
     name: React (start)
     # The trigger gate for the whole workflow: the Claude job needs this one, so it is
     # skipped whenever this is. Add the `no-claude` label to keep Claude away from an issue.
+    # An auto-merge is performed as whoever turned it on: Claude, for its own PRs, hence the
+    # claude[bot] actor on merge events. (No comments inside the expression: GitHub rejects
+    # the whole workflow.)
     if: >-
       (
         github.actor == 'dtheofr' ||
-        # An auto-merge is performed as whoever turned it on: Claude, for its own PRs.
         (github.event_name == 'pull_request' && github.actor == 'claude[bot]')
       ) && (
         (
