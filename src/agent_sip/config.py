@@ -50,6 +50,7 @@ class AudioConfig:
     silence_end: float = 1.5
     no_speech_timeout: float = 8.0
     max_record: float = 20.0
+    idle_hangup: int = 2  # hang up after N no_speech_timeout windows without speech; 0 = never
     earcons: bool = True  # waiting-feedback sounds master switch
     earcon_volume: float = 0.25  # 0-1 amplitude scale
     beep: bool = True  # beep when the end of the caller's input is detected

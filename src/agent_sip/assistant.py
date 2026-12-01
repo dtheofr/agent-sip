@@ -14,6 +14,8 @@ from .tts import Synthesizer
 
 log = logging.getLogger(__name__)
 
+IDLE_GOODBYE = "I can't hear anyone. Goodbye!"
+
 
 class AssistantHandler(CallHandler):
     def __init__(
@@ -40,7 +42,11 @@ class AssistantHandler(CallHandler):
             async with thinking(call, self.audio, beep=False):
                 pcm = await self._synth(self.greeting, tag)
             barged = await self._play(call, vad, pcm, tag)
+        idle = 0  # consecutive no_speech_timeout windows (or empty transcripts)
         while call.active:
+            if self.audio.idle_hangup > 0 and idle >= self.audio.idle_hangup:
+                await self._idle_hangup(call, tag)
+                return
             pcm, heard = await record_until_silence(
                 call,
                 vad,
@@ -51,6 +57,7 @@ class AssistantHandler(CallHandler):
             )
             barged = None
             if not heard:
+                idle += 1
                 continue
             reply_pcm = None
             async with thinking(call, self.audio):
@@ -58,7 +65,9 @@ class AssistantHandler(CallHandler):
                     text = await self.stt.transcribe(pcm)
                     log.info("[%s] caller: %r", tag, text)
                     if not text:
+                        idle += 1
                         continue
+                    idle = 0
                     reply = await agent.respond(text)
                     log.info("[%s] agent: %r", tag, reply)
                 except Exception:
@@ -68,6 +77,21 @@ class AssistantHandler(CallHandler):
                     reply_pcm = await self._synth(reply, tag)
             if reply_pcm is not None:
                 barged = await self._play(call, vad, reply_pcm, tag)
+
+    async def _idle_hangup(self, call: Call, tag: str) -> None:
+        """Say goodbye and hang up: nobody spoke for ``idle_hangup`` windows in a row.
+
+        Covers a handset left off-hook or a callback picked up by voicemail, which would
+        otherwise keep the line busy forever. A TTS failure still hangs up.
+        """
+        log.info("[%s] no speech for %d windows: hanging up", tag, self.audio.idle_hangup)
+        pcm = await self._synth(IDLE_GOODBYE, tag)
+        if pcm is not None and call.active:
+            try:
+                await call.play(pcm)
+            except Exception:
+                log.exception("[%s] playback failed", tag)
+        await call.hangup()
 
     async def _opening(
         self, call: Call, agent: Agent, vad, opening: str, tag: str

@@ -27,6 +27,8 @@ barge_in_min_speech = 0.3  # seconds of continuous speech needed to interrupt
 silence_end = 1.5        # seconds of VAD silence after speech => end of turn
 no_speech_timeout = 8.0  # give up if nothing is said within this time
 max_record = 20.0        # hard limit in seconds
+idle_hangup = 2          # say goodbye and hang up after N no_speech_timeout windows in a row
+                         # without speech (handset left off-hook, voicemail); 0 = never
 earcons = true           # waiting-feedback sounds (master switch)
 earcon_volume = 0.25     # 0-1
 beep = true              # short beep when the end of your input is detected
