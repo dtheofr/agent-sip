@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- A call where nobody speaks (handset left off-hook, callback picked up by voicemail) no
+  longer stays open forever: after `[audio] idle_hangup` silent windows in a row (default 2,
+  about 16 s), the assistant says goodbye and hangs up, so due reminders are no longer
+  postponed while the line looks busy. An empty transcript counts as silence; `0` disables.
+
 ### Changed
 
 - The echo demo handler moved from `agent_sip.echo` to `examples/echo.py`; it is no
