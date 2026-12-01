@@ -48,3 +48,42 @@ jobs:
       # Same check as `make lint`, without the venv + Silero model download.
       - name: ruff check
         run: ruff check src tests
+
+      - name: ruff format
+        run: ruff format --check src tests
+
+  typecheck:
+    name: Typecheck (pyright)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      # Keep the pin in sync with the `dev` extra in pyproject.toml.
+      - name: Install pyright
+        run: pip install pyright==1.1.414
+
+      - name: pyright
+        run: make typecheck
+
+  coverage:
+    name: Coverage
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install coverage
+        run: pip install coverage
+
+      # No threshold: the report is informational, shown on the run's summary page.
+      - name: Coverage report
+        run: |
+          echo "## Coverage" >> "$GITHUB_STEP_SUMMARY"
+          make -s cov COV_FORMAT=markdown >> "$GITHUB_STEP_SUMMARY"
