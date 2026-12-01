@@ -44,9 +44,11 @@ SIP feature completeness.
 Work runs autonomously; the maintainer's checkpoint is the PR review.
 `.github/workflows/claude.yml` starts Claude (GitHub Actions) when the maintainer opens an
 issue (forms in `.github/ISSUE_TEMPLATE/`, or a blank one-liner), replies on an open issue,
-reviews a PR Claude opened, or writes `@claude` on any PR. Nobody else can trigger it; the
+reviews or merges a PR Claude opened, or writes `@claude` on any PR (a merge starts the
+next step of the issue). Nobody else can trigger it; the
 `no-claude` label opts an issue out. That run has no human in the loop: when it must wait,
 it comments and stops, and the next maintainer reply resumes it from the issue.
+Each run reacts on what started it: 👀 while it runs, then 👍 (success) or 👎 (failure).
 Its instructions are the `issue-workflow` skill (`.claude/skills/issue-workflow/`).
 1. A GitHub issue is the unit of work. The maintainer writes it (often one line), or
    Claude opens one for a bug or follow-up it finds but does not fix now.
@@ -57,6 +59,8 @@ Its instructions are the `issue-workflow` skill (`.claude/skills/issue-workflow/
    PRs merge, and put `Closes #N` on the last PR only (`Part of #N` on the others).
    The issue, not session memory, is where the next session picks up.
 4. The PR review is the gate: address review comments, never merge your own PR.
+   Claude turns on auto-merge (squash) when it opens a PR; the `main` ruleset (one
+   approval, green CI, resolved threads) holds it until the maintainer approves.
 5. Releases follow "Versioning and release" below.
 
 Ask first (comment on the issue and wait) when the change:
