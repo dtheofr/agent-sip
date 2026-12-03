@@ -8,7 +8,7 @@ dependencies = []          # core SIP/RTP is stdlib only
 
 [project.optional-dependencies]
 vad = ["onnxruntime", "numpy"]   # Silero VAD (model file is fetched by `make install`)
-dev = ["ruff==0.17.1", "pyright==1.1.414", "coverage"]  # keep in sync with ci.yml
+dev = ["ruff==0.17.6", "pyright==1.1.414", "coverage"]  # keep in sync with ci.yml
 
 [project.scripts]
 agent-sip = "agent_sip.__main__:main"
